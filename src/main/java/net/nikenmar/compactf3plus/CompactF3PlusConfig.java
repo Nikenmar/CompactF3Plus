@@ -6,13 +6,19 @@ public final class CompactF3PlusConfig {
         public static final ModConfigSpec SPEC;
 
         public static final ModConfigSpec.BooleanValue showFps;
+        public static final ModConfigSpec.BooleanValue showOnePercentLow;
+        public static final ModConfigSpec.BooleanValue showLsfg;
         public static final ModConfigSpec.BooleanValue showSystem;
         public static final ModConfigSpec.BooleanValue showLag;
         public static final ModConfigSpec.BooleanValue showTps;
+        public static final ModConfigSpec.BooleanValue showGpu;
+        public static final ModConfigSpec.BooleanValue showCpu;
         public static final ModConfigSpec.BooleanValue showCoords;
+        public static final ModConfigSpec.BooleanValue showNetherCoords;
         public static final ModConfigSpec.BooleanValue showSubchunk;
         public static final ModConfigSpec.BooleanValue showLocalDifficulty;
         public static final ModConfigSpec.BooleanValue showEntities;
+        public static final ModConfigSpec.BooleanValue showDroppedItems;
         public static final ModConfigSpec.BooleanValue showSession;
         public static final ModConfigSpec.BooleanValue showPing;
         public static final ModConfigSpec.BooleanValue showSpeed;
@@ -50,14 +56,34 @@ public final class CompactF3PlusConfig {
                 builder.comment("HUD Section Toggles").push("sections");
 
                 showFps = builder.comment("Show FPS line").define("showFps", true);
+                showOnePercentLow = builder
+                                .comment("Append 1% low FPS (frame rate of the slowest 1% of recent frames)",
+                                                "to the FPS line")
+                                .define("showOnePercentLow", false);
+                showLsfg = builder
+                                .comment("Show the LSFG line (frame generation rate from LSFGMine, when installed)")
+                                .define("showLsfg", true);
                 showSystem = builder.comment("Show RAM line").define("showSystem", true);
                 showLag = builder.comment("Show Lag (Stutters) line").define("showLag", true);
-                showTps = builder.comment("Show TPS line").define("showTps", false);
+                showTps = builder
+                                .comment("Show TPS line. On a remote server it is an estimate (~TPS) from the",
+                                                "server's time syncs")
+                                .define("showTps", false);
+                showGpu = builder.comment("Show the GPU the game is rendering on").define("showGpu", false);
+                showCpu = builder.comment("Show the CPU model and thread count").define("showCpu", false);
                 showCoords = builder.comment("Show XYZ coordinates line").define("showCoords", true);
+                showNetherCoords = builder
+                                .comment("Show the matching Nether coordinates in the Overworld, and the",
+                                                "Overworld ones in the Nether")
+                                .define("showNetherCoords", false);
                 showSubchunk = builder.comment("Show chunk/slime info line").define("showSubchunk", false);
                 showLocalDifficulty = builder.comment("Show local difficulty line").define("showLocalDifficulty",
                                 false);
                 showEntities = builder.comment("Show entities count line").define("showEntities", false);
+                showDroppedItems = builder
+                                .comment("Show how many dropped items you can currently see: on screen and not",
+                                                "hidden behind blocks. Items out of sight are never counted.")
+                                .define("showDroppedItems", false);
                 showSession = builder.comment("Show session time line").define("showSession", true);
                 showPing = builder.comment("Show ping line").define("showPing", true);
                 showSpeed = builder.comment("Show speed section").define("showSpeed", true);
@@ -89,7 +115,8 @@ public final class CompactF3PlusConfig {
                 builder.comment("Visual Settings").push("visuals");
 
                 colorIndicators = builder
-                                .comment("Color-code FPS and TPS values (green/yellow/red)")
+                                .comment("Color-code FPS, TPS, Lag and LSFG values (green/yellow/red), and mark",
+                                                "block light red where hostile mobs can spawn")
                                 .define("colorIndicators", false);
 
                 textShadow = builder
@@ -140,13 +167,19 @@ public final class CompactF3PlusConfig {
 
         public static void resetToDefaults() {
                 showFps.set(true);
+                showOnePercentLow.set(false);
+                showLsfg.set(true);
                 showSystem.set(true);
                 showLag.set(true);
                 showTps.set(false);
+                showGpu.set(false);
+                showCpu.set(false);
                 showCoords.set(true);
+                showNetherCoords.set(false);
                 showSubchunk.set(false);
                 showLocalDifficulty.set(false);
                 showEntities.set(false);
+                showDroppedItems.set(false);
                 showSession.set(true);
                 showPing.set(true);
                 showSpeed.set(true);
