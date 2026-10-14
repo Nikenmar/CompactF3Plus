@@ -22,6 +22,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.nikenmar.compactf3plus.LsfgBridge;
 import net.nikenmar.compactf3plus.config.BoolOption;
 import net.nikenmar.compactf3plus.config.HudOptions;
 import net.nikenmar.compactf3plus.config.IntOption;
@@ -115,7 +116,9 @@ public class CompactF3PlusConfigScreen extends Screen {
         tab.section("Frame Rate");
         CycleButton<Boolean> fps = toggle("FPS", HudOptions.showFps);
         tab.row(fps, requires(toggle("1% Low", HudOptions.showOnePercentLow), fps));
-        tab.row(toggle("Lag", HudOptions.showLag), toggle("LSFG", HudOptions.showLsfg));
+        // The LSFG line only exists with LSFGMine installed, so neither does its toggle.
+        tab.row(toggle("Lag", HudOptions.showLag),
+                LsfgBridge.isInstalled() ? toggle("LSFG", HudOptions.showLsfg) : null);
         tab.section("System");
         tab.row(toggle("RAM", HudOptions.showSystem), toggle("TPS", HudOptions.showTps));
         tab.row(toggle("GPU", HudOptions.showGpu), toggle("CPU", HudOptions.showCpu));

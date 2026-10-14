@@ -36,6 +36,23 @@ public final class LsfgBridge {
      * that fails once will fail forever.
      */
     public static Reading read() {
+        if (!isInstalled()) {
+            return null;
+        }
+        try {
+            return new Reading((Integer) shownPerSecond.invoke(null), (Boolean) isGenerating.invoke(null));
+        } catch (Exception e) {
+            shownPerSecond = null;
+            isGenerating = null;
+            return null;
+        }
+    }
+
+    /**
+     * Whether LSFGMine is present with a readable status API. The settings screen uses
+     * this to hide the LSFG toggle, which does nothing without it.
+     */
+    public static boolean isInstalled() {
         if (!searched) {
             searched = true;
             try {
@@ -48,16 +65,7 @@ public final class LsfgBridge {
                 // Present but unwilling to load. Same answer: stay quiet.
             }
         }
-        if (shownPerSecond == null || isGenerating == null) {
-            return null;
-        }
-        try {
-            return new Reading((Integer) shownPerSecond.invoke(null), (Boolean) isGenerating.invoke(null));
-        } catch (Exception e) {
-            shownPerSecond = null;
-            isGenerating = null;
-            return null;
-        }
+        return shownPerSecond != null && isGenerating != null;
     }
 
     private LsfgBridge() {

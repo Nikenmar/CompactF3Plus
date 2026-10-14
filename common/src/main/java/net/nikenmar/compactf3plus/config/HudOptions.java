@@ -21,13 +21,13 @@ public final class HudOptions {
     // ---- HUD lines ----
     public static final BoolOption showFps = bool(Section.SECTIONS, "showFps", true, "Show FPS line");
     public static final BoolOption showOnePercentLow = bool(Section.SECTIONS, "showOnePercentLow", false,
-            "Append 1% low FPS (frame rate of the slowest 1% of recent frames)", "to the FPS line");
+            "Append 1% low FPS to the FPS line");
     public static final BoolOption showLsfg = bool(Section.SECTIONS, "showLsfg", true,
-            "Show the LSFG line (frame generation rate from LSFGMine, when installed)");
+            "Show the LSFG frame generation rate");
     public static final BoolOption showSystem = bool(Section.SECTIONS, "showSystem", true, "Show RAM line");
     public static final BoolOption showLag = bool(Section.SECTIONS, "showLag", true, "Show Lag (Stutters) line");
     public static final BoolOption showTps = bool(Section.SECTIONS, "showTps", false,
-            "Show TPS line. On a remote server it is an estimate (~TPS) from the", "server's time syncs");
+            "Show TPS line");
     public static final BoolOption showGpu = bool(Section.SECTIONS, "showGpu", false,
             "Show the GPU the game is rendering on");
     public static final BoolOption showCpu = bool(Section.SECTIONS, "showCpu", false,
@@ -35,16 +35,16 @@ public final class HudOptions {
     public static final BoolOption showCoords = bool(Section.SECTIONS, "showCoords", true,
             "Show XYZ coordinates line");
     public static final BoolOption showNetherCoords = bool(Section.SECTIONS, "showNetherCoords", false,
-            "Show the matching Nether coordinates in the Overworld, and the", "Overworld ones in the Nether");
+            "Show matching Nether / Overworld coordinates");
     public static final BoolOption showSubchunk = bool(Section.SECTIONS, "showSubchunk", false,
             "Show chunk/slime info line");
     public static final BoolOption showLocalDifficulty = bool(Section.SECTIONS, "showLocalDifficulty", false,
-            "Show local difficulty line (singleplayer and LAN host only: the server keeps the data)");
+            "Show local difficulty line (singleplayer only)");
     public static final BoolOption showEntities = bool(Section.SECTIONS, "showEntities", false,
             "Show entities count line");
     public static final BoolOption showDroppedItems = bool(Section.SECTIONS, "showDroppedItems", false,
             "Show how many dropped items you can currently see: on screen and not",
-            "hidden behind blocks. Items out of sight are never counted.");
+            "hidden behind blocks.");
     public static final BoolOption showSession = bool(Section.SECTIONS, "showSession", true,
             "Show session time line");
     public static final BoolOption showPing = bool(Section.SECTIONS, "showPing", true, "Show ping line");
@@ -76,8 +76,7 @@ public final class HudOptions {
 
     // ---- Look and behaviour ----
     public static final BoolOption colorIndicators = bool(Section.VISUALS, "colorIndicators", false,
-            "Color-code FPS, TPS, Lag and LSFG values (green/yellow/red), and mark",
-            "block light red where hostile mobs can spawn right now");
+            "Color-code FPS, TPS and Lag, and mark light red where mobs can spawn");
     public static final BoolOption textShadow = bool(Section.VISUALS, "textShadow", false,
             "Render text with shadow");
     public static final BoolOption detailedSpeed = bool(Section.VISUALS, "detailedSpeed", false,
