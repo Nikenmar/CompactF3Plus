@@ -22,10 +22,13 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.nikenmar.compactf3plus.LsfgBridge;
 import net.nikenmar.compactf3plus.config.BoolOption;
 import net.nikenmar.compactf3plus.config.HudOptions;
 import net.nikenmar.compactf3plus.config.IntOption;
+import net.nikenmar.compactf3plus.hud.HudLine;
+import net.nikenmar.compactf3plus.hud.LineOrder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +43,9 @@ import java.util.function.Consumer;
  * screen explain an option in the same words. Options that only matter while another is
  * on (1% low needs FPS, the gizmo needs Replace F3, ...) sit next to that option and are
  * greyed out while it is off.
+ * <p>
+ * The last tab, Order, lists the lines that are switched on, top to bottom, to be dragged
+ * or moved with arrows into the order the HUD draws them in.
  */
 public class CompactF3PlusConfigScreen extends Screen {
     private static final int COLUMN_WIDTH = 150;
@@ -64,6 +70,7 @@ public class CompactF3PlusConfigScreen extends Screen {
     private TabManager tabManager;
     private TabNavigationBar tabNavigationBar;
     private Tab[] tabs;
+    private OrderTab orderTab;
     private final List<Runnable> dependencies = new ArrayList<>();
 
     public CompactF3PlusConfigScreen(Screen parent) {
@@ -77,7 +84,10 @@ public class CompactF3PlusConfigScreen extends Screen {
         layout = new HeaderAndFooterLayout(this);
         tabManager = new TabManager(this::addRenderableWidget, this::removeWidget);
 
-        tabs = new Tab[] { performanceTab(), worldTab(), detailsTab(), displayTab() };
+        orderTab = new OrderTab();
+        tabs = new Tab[] { performanceTab(), worldTab(), detailsTab(), displayTab(), orderTab };
+        // A toggle switched on or off elsewhere adds or removes a line here.
+        dependencies.add(orderTab::refresh);
         tabNavigationBar = TabNavigationBar.builder(tabManager, width).addTabs(tabs).build();
         addRenderableWidget(tabNavigationBar);
 
@@ -260,7 +270,16 @@ public class CompactF3PlusConfigScreen extends Screen {
             // Re-initialising rebuilds every widget from the (possibly reset) values.
             minecraft.setScreen(this);
         }, Component.literal("Reset Compact F3 Plus settings?"),
-                Component.literal("Every option, including HUD position, goes back to its default.")));
+                Component.literal("Every option, including HUD position and line order, goes back to its default.")));
+    }
+
+    // A drag in the Order tab ends wherever the button comes up, even outside the list.
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        boolean handled = super.mouseReleased(mouseX, mouseY, button);
+        if (button == 0 && orderTab != null)
+            orderTab.drop();
+        return handled;
     }
 
     @Override
@@ -337,14 +356,20 @@ public class CompactF3PlusConfigScreen extends Screen {
         }
     }
 
-    private static final class SettingsList extends ContainerObjectSelectionList<Row> {
-        SettingsList(Minecraft minecraft) {
+    private static class TabList<E extends ContainerObjectSelectionList.Entry<E>> extends ContainerObjectSelectionList<E> {
+        TabList(Minecraft minecraft) {
             super(minecraft, 0, 0, 0, ROW_HEIGHT);
             this.centerListVertically = false;
         }
 
-        void add(Row row) {
+        void add(E row) {
             addEntry(row);
+        }
+
+        // Keeps the scroll position, unlike building a new list.
+        void set(List<E> rows) {
+            replaceEntries(rows);
+            clampScrollAmount();
         }
 
         @Override
@@ -358,6 +383,12 @@ public class CompactF3PlusConfigScreen extends Screen {
         protected void renderListSeparators(GuiGraphics guiGraphics) {
             guiGraphics.blit(minecraft.level == null ? Screen.FOOTER_SEPARATOR : Screen.INWORLD_FOOTER_SEPARATOR,
                     getX(), getBottom(), 0.0F, 0.0F, getWidth(), 2, 32, 2);
+        }
+    }
+
+    private static final class SettingsList extends TabList<Row> {
+        SettingsList(Minecraft minecraft) {
+            super(minecraft);
         }
     }
 
@@ -405,6 +436,252 @@ public class CompactF3PlusConfigScreen extends Screen {
         @Override
         public List<? extends NarratableEntry> narratables() {
             return widgets;
+        }
+    }
+
+    // ---- Order tab ----
+
+    private static final int ARROW_WIDTH = 20;
+    private static final int ARROW_GAP = 2;
+    // Width of the part of a line row that starts a drag: everything left of the arrows.
+    private static final int GRIP_WIDTH = ROW_WIDTH - 2 * ARROW_WIDTH - 2 * ARROW_GAP;
+    private static final int HEADER_ROWS = 2;
+    private static final int LINE_COLOR = 0xFFFFFFFF;
+    private static final int DRAGGED_COLOR = 0xFFFFFF55;
+    private static final int HINT_COLOR = 0xFFA0A0A0;
+
+    private final class OrderTab implements Tab {
+        private final OrderList list = new OrderList(Minecraft.getInstance());
+        private final Button reset = Button.builder(Component.literal("Reset Order"), btn -> {
+            LineOrder.reset();
+            refresh();
+        }).width(ROW_WIDTH).tooltip(Tooltip.create(Component.literal(
+                "Put the lines back in their default order. Which lines are on does not change.")))
+                .build();
+        // The switched-on lines, top to bottom.
+        private List<HudLine> lines = List.of();
+        private HudLine dragged;
+        private int dropIndex;
+
+        OrderTab() {
+            refresh();
+        }
+
+        // Rows only follow the line at their position, so they are rebuilt only when the
+        // number of lines changes, never under the mouse in the middle of a click.
+        void refresh() {
+            lines = LineOrder.enabled();
+            if (list.children().size() == HEADER_ROWS + lines.size())
+                return;
+            List<OrderRow> rows = new ArrayList<>();
+            rows.add(new ButtonRow(reset));
+            rows.add(new HintRow(lines.isEmpty()
+                    ? "Switch some lines on to arrange them"
+                    : "Drag a line, or use the arrows (Shift: to the end)"));
+            for (int i = 0; i < lines.size(); i++)
+                rows.add(new LineRow(i));
+            list.set(rows);
+        }
+
+        // During a drag, the order the lines will have once it is dropped.
+        List<HudLine> shown() {
+            if (dragged == null)
+                return lines;
+            List<HudLine> preview = new ArrayList<>(lines);
+            preview.remove(dragged);
+            preview.add(Math.min(dropIndex, preview.size()), dragged);
+            return preview;
+        }
+
+        void move(int index, boolean up) {
+            if (index >= lines.size())
+                return;
+            int target = Screen.hasShiftDown() ? (up ? 0 : lines.size() - 1) : index + (up ? -1 : 1);
+            LineOrder.moveTo(lines.get(index), target);
+            refresh();
+        }
+
+        void startDrag(int index) {
+            if (index < lines.size()) {
+                dragged = lines.get(index);
+                dropIndex = index;
+            }
+        }
+
+        void dragTo(int index) {
+            dropIndex = Mth.clamp(index, 0, Math.max(lines.size() - 1, 0));
+        }
+
+        void drop() {
+            if (dragged == null)
+                return;
+            HudLine line = dragged;
+            dragged = null;
+            LineOrder.moveTo(line, dropIndex);
+            refresh();
+        }
+
+        @Override
+        public Component getTabTitle() {
+            return Component.literal("Order");
+        }
+
+        @Override
+        public void visitChildren(Consumer<AbstractWidget> consumer) {
+            consumer.accept(list);
+        }
+
+        @Override
+        public void doLayout(ScreenRectangle rectangle) {
+            list.updateSizeAndPosition(rectangle.width(), rectangle.height(), rectangle.top());
+        }
+    }
+
+    private final class OrderList extends TabList<OrderRow> {
+        OrderList(Minecraft minecraft) {
+            super(minecraft);
+        }
+
+        // A press on a line's name, left of its arrows, picks the line up.
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            if (button == 0 && isMouseOver(mouseX, mouseY)
+                    && getEntryAtPosition(mouseX, mouseY) instanceof LineRow row
+                    && mouseX < getRowLeft() - 2 + GRIP_WIDTH) {
+                orderTab.startDrag(row.index);
+                return true;
+            }
+            return super.mouseClicked(mouseX, mouseY, button);
+        }
+
+        @Override
+        public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+            if (orderTab.dragged == null)
+                return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+            // Held above or below the list: scroll it along.
+            if (mouseY < getY())
+                setScrollAmount(getScrollAmount() - ROW_HEIGHT / 2.0);
+            else if (mouseY > getBottom())
+                setScrollAmount(getScrollAmount() + ROW_HEIGHT / 2.0);
+            orderTab.dragTo(Mth.floor((mouseY - getRowTop(HEADER_ROWS)) / ROW_HEIGHT));
+            return true;
+        }
+
+        @Override
+        public boolean mouseReleased(double mouseX, double mouseY, int button) {
+            if (orderTab.dragged != null) {
+                orderTab.drop();
+                return true;
+            }
+            return super.mouseReleased(mouseX, mouseY, button);
+        }
+    }
+
+    private abstract static class OrderRow extends ContainerObjectSelectionList.Entry<OrderRow> {
+    }
+
+    private static final class ButtonRow extends OrderRow {
+        private final AbstractWidget widget;
+
+        ButtonRow(AbstractWidget widget) {
+            this.widget = widget;
+        }
+
+        @Override
+        public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height,
+                int mouseX, int mouseY, boolean hovering, float partialTick) {
+            widget.setPosition(left - 2, top);
+            widget.render(guiGraphics, mouseX, mouseY, partialTick);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of(widget);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of(widget);
+        }
+    }
+
+    private static final class HintRow extends OrderRow {
+        private final Component text;
+
+        HintRow(String text) {
+            this.text = Component.literal(text);
+        }
+
+        @Override
+        public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height,
+                int mouseX, int mouseY, boolean hovering, float partialTick) {
+            var font = Minecraft.getInstance().font;
+            guiGraphics.drawString(font, text, left - 2 + (ROW_WIDTH - font.width(text)) / 2,
+                    top + (BUTTON_HEIGHT - font.lineHeight) / 2 + 1, HINT_COLOR, false);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of();
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of();
+        }
+    }
+
+    /** The line at one position of the order: whichever line is there now. */
+    private final class LineRow extends OrderRow {
+        private final int index;
+        private final Button up;
+        private final Button down;
+
+        LineRow(int index) {
+            this.index = index;
+            this.up = Button.builder(Component.literal("\u25B2"), btn -> orderTab.move(index, true))
+                    .size(ARROW_WIDTH, BUTTON_HEIGHT)
+                    .tooltip(Tooltip.create(Component.literal("Move up (Shift: to the top)")))
+                    .build();
+            this.down = Button.builder(Component.literal("\u25BC"), btn -> orderTab.move(index, false))
+                    .size(ARROW_WIDTH, BUTTON_HEIGHT)
+                    .tooltip(Tooltip.create(Component.literal("Move down (Shift: to the bottom)")))
+                    .build();
+        }
+
+        @Override
+        public void render(GuiGraphics guiGraphics, int rowIndex, int top, int left, int width, int height,
+                int mouseX, int mouseY, boolean hovering, float partialTick) {
+            List<HudLine> shown = orderTab.shown();
+            if (index >= shown.size())
+                return;
+            HudLine line = shown.get(index);
+            boolean picked = line == orderTab.dragged;
+            int x = left - 2;
+            boolean overGrip = orderTab.dragged == null && hovering && mouseX < x + GRIP_WIDTH;
+            guiGraphics.fill(x, top, x + GRIP_WIDTH, top + BUTTON_HEIGHT,
+                    picked ? 0x60FFFFFF : overGrip ? 0x40FFFFFF : 0x20FFFFFF);
+            var font = Minecraft.getInstance().font;
+            guiGraphics.drawString(font, "\u2261  " + (index + 1) + ". " + line.label(), x + 6,
+                    top + (BUTTON_HEIGHT - font.lineHeight) / 2 + 1, picked ? DRAGGED_COLOR : LINE_COLOR, false);
+
+            boolean idle = orderTab.dragged == null;
+            up.active = idle && index > 0;
+            down.active = idle && index < shown.size() - 1;
+            up.setPosition(x + GRIP_WIDTH + ARROW_GAP, top);
+            down.setPosition(x + GRIP_WIDTH + ARROW_GAP + ARROW_WIDTH + ARROW_GAP, top);
+            up.render(guiGraphics, mouseX, mouseY, partialTick);
+            down.render(guiGraphics, mouseX, mouseY, partialTick);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return List.of(up, down);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return List.of(up, down);
         }
     }
 }

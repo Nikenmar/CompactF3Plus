@@ -46,33 +46,16 @@ public final class HudRenderer {
         f.partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
         f.lines.clear();
 
-        // Display order.
-        PerformanceLines.fps(f);
-        PerformanceLines.lsfg(f);
-        PerformanceLines.system(f);
-        PerformanceLines.hardware(f);
-        WorldLines.coords(f);
-        WorldLines.netherCoords(f);
-        WorldLines.chunk(f);
-        WorldLines.localDifficulty(f);
-        WorldLines.entities(f);
-        WorldLines.droppedItems(f);
-        PlayerLines.session(f);
-        PlayerLines.speed(f);
-        PlayerLines.facing(f);
-        PlayerLines.pitch(f);
-        WorldLines.time(f);
-        WorldLines.light(f);
-        WorldLines.biome(f);
-        WorldLines.dimension(f);
-        PlayerLines.music(f);
-        PlayerLines.durability(f);
-        TargetLines.all(f);
+        TargetLines.prepare(f);
+        // In the player's order (the Order tab). Each line checks its own toggles.
+        for (HudLine line : LineOrder.all())
+            line.builder.accept(f);
 
         f.lines.measure(mc.font);
         // Nothing keeps the world alive between builds, e.g. after leaving it.
         f.player = null;
         f.level = null;
+        f.target = null;
     }
 
     private HudRenderer() {

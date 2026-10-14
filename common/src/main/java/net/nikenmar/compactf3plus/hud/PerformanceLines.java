@@ -110,9 +110,12 @@ final class PerformanceLines {
         line.add(label).add(String.valueOf(Fmt.round1(tps)), f.color(color));
     }
 
-    static void hardware(HudFrame f) {
+    static void gpu(HudFrame f) {
         if (HudOptions.showGpu.get())
             f.lines.add("GPU: " + HardwareInfo.gpuName());
+    }
+
+    static void cpu(HudFrame f) {
         if (HudOptions.showCpu.get())
             f.lines.add("CPU: " + HardwareInfo.cpuName());
     }

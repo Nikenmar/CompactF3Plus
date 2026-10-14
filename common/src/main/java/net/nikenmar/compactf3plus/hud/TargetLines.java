@@ -14,26 +14,21 @@ import java.util.Map;
 /** What the crosshair points at: crop growth, block, fluid and entity. */
 final class TargetLines {
 
-    static void all(HudFrame f) {
-        // Crop growth and the targeted-block line share one crosshair pick.
-        BlockState target = null;
+    // Crop growth and the targeted-block line share one crosshair pick, made once per build.
+    static void prepare(HudFrame f) {
+        f.target = null;
         if ((HudOptions.showCropGrowth.get() || HudOptions.showTargetBlock.get())
                 && f.mc.hitResult instanceof BlockHitResult hit
                 && hit.getType() == HitResult.Type.BLOCK) {
-            target = f.level.getBlockState(hit.getBlockPos());
+            f.target = f.level.getBlockState(hit.getBlockPos());
         }
-        if (target != null) {
-            cropGrowth(f, target);
-            block(f, target);
-        }
-        fluid(f);
-        entity(f);
     }
 
     // Any block with an integer "age" property: vanilla crops, stems, berries and the
     // modded ones that follow the same convention.
-    private static void cropGrowth(HudFrame f, BlockState state) {
-        if (!HudOptions.showCropGrowth.get())
+    static void cropGrowth(HudFrame f) {
+        BlockState state = f.target;
+        if (!HudOptions.showCropGrowth.get() || state == null)
             return;
         for (Property<?> property : state.getProperties()) {
             if (property instanceof IntegerProperty age && age.getName().equals("age")) {
@@ -49,8 +44,9 @@ final class TargetLines {
     }
 
     // Registry id, so modded blocks resolve too.
-    private static void block(HudFrame f, BlockState state) {
-        if (!HudOptions.showTargetBlock.get())
+    static void block(HudFrame f) {
+        BlockState state = f.target;
+        if (!HudOptions.showTargetBlock.get() || state == null)
             return;
         HudLines.Line line = f.lines.next().add("Block: " + BuiltInRegistries.BLOCK.getKey(state.getBlock()));
         if (HudOptions.showTargetProperties.get() && !state.getValues().isEmpty()) {
@@ -68,7 +64,7 @@ final class TargetLines {
 
     // Needs its OWN pick: mc.hitResult clips with ClipContext.Fluid.NONE and passes
     // straight through water, so reusing it would leave this line permanently empty.
-    private static void fluid(HudFrame f) {
+    static void fluid(HudFrame f) {
         if (!HudOptions.showTargetFluid.get())
             return;
         HitResult hit = f.player.pick(f.player.blockInteractionRange(), f.partialTick, true);
@@ -79,7 +75,7 @@ final class TargetLines {
         }
     }
 
-    private static void entity(HudFrame f) {
+    static void entity(HudFrame f) {
         if (HudOptions.showTargetEntity.get() && f.mc.crosshairPickEntity != null)
             f.lines.add("Entity: " + BuiltInRegistries.ENTITY_TYPE.getKey(f.mc.crosshairPickEntity.getType()));
     }

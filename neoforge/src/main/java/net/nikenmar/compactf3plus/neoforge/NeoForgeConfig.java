@@ -4,7 +4,11 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 import net.nikenmar.compactf3plus.config.BoolOption;
 import net.nikenmar.compactf3plus.config.HudOptions;
 import net.nikenmar.compactf3plus.config.IntOption;
+import net.nikenmar.compactf3plus.config.ListOption;
 import net.nikenmar.compactf3plus.config.Option;
+
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Builds the NeoForge client config from {@link HudOptions} and binds every option to its
@@ -31,6 +35,10 @@ final class NeoForgeConfig {
                 ModConfigSpec.IntValue value = builder.defineInRange(integer.key, integer.defaultValue,
                         integer.min, integer.max);
                 integer.bind(value::get, value::set);
+            } else if (option instanceof ListOption list) {
+                ModConfigSpec.ConfigValue<List<? extends String>> value = builder.defineListAllowEmpty(list.key,
+                        list.defaultValue, () -> "", element -> element instanceof String);
+                list.bind(() -> Collections.unmodifiableList(value.get()), value::set);
             }
         }
         if (current != null)

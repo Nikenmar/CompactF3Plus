@@ -104,6 +104,11 @@ public final class HudOptions {
     public static final IntOption hudOffsetY = integer(Section.POSITION, "hudOffsetY", 6, 0, MAX_HUD_OFFSET,
             "Vertical gap between the HUD box and the anchored corner, in pixels");
 
+    // ---- Line order ----
+    public static final ListOption lineOrder = list(Section.ORDER, "lineOrder", List.of(),
+            "Top-to-bottom order of the HUD lines, as set in the Order tab. Empty means the",
+            "default order; a line missing from the list keeps its default place.");
+
     private static Runnable saver = () -> {
     };
 
@@ -129,6 +134,12 @@ public final class HudOptions {
 
     private static BoolOption bool(Section section, String key, boolean defaultValue, String... comment) {
         BoolOption option = new BoolOption(section, key, defaultValue, comment);
+        ALL.add(option);
+        return option;
+    }
+
+    private static ListOption list(Section section, String key, List<String> defaultValue, String... comment) {
+        ListOption option = new ListOption(section, key, defaultValue, comment);
         ALL.add(option);
         return option;
     }

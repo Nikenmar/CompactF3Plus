@@ -1,6 +1,7 @@
 package net.nikenmar.compactf3plus.fabric;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -10,6 +11,7 @@ import com.google.gson.JsonPrimitive;
 import net.nikenmar.compactf3plus.config.BoolOption;
 import net.nikenmar.compactf3plus.config.HudOptions;
 import net.nikenmar.compactf3plus.config.IntOption;
+import net.nikenmar.compactf3plus.config.ListOption;
 import net.nikenmar.compactf3plus.config.Option;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +22,8 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Fabric has no config system of its own, so the options live in a flat JSON object in
@@ -52,6 +56,15 @@ final class FabricConfig {
     private static void apply(JsonObject json) {
         for (Option option : HudOptions.all()) {
             JsonElement element = json.get(option.key);
+            if (option instanceof ListOption list && element != null && element.isJsonArray()) {
+                List<String> values = new ArrayList<>();
+                for (JsonElement item : element.getAsJsonArray()) {
+                    if (item.isJsonPrimitive() && item.getAsJsonPrimitive().isString())
+                        values.add(item.getAsString());
+                }
+                list.set(values);
+                continue;
+            }
             if (element == null || !element.isJsonPrimitive())
                 continue;
             JsonPrimitive value = element.getAsJsonPrimitive();
@@ -70,6 +83,11 @@ final class FabricConfig {
                 json.addProperty(bool.key, bool.get());
             else if (option instanceof IntOption integer)
                 json.addProperty(integer.key, integer.get());
+            else if (option instanceof ListOption list) {
+                JsonArray array = new JsonArray();
+                list.get().forEach(array::add);
+                json.add(list.key, array);
+            }
         }
         try {
             Files.createDirectories(file.getParent());
