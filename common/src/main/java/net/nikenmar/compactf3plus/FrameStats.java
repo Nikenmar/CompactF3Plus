@@ -43,7 +43,11 @@ public final class FrameStats {
 
     /** Once per rendered frame. */
     public static void onFrame(Minecraft mc) {
-        long nowNanos = System.nanoTime();
+        onFrame(System.nanoTime(), System.currentTimeMillis(), mc.getFps());
+    }
+
+    // The clocks and the FPS reading are passed in so the tests can drive time.
+    static void onFrame(long nowNanos, long nowMs, int fps) {
         double deltaMs = (nowNanos - lastFrameNanos) / 1_000_000.0;
         lastFrameNanos = nowNanos;
         if (deltaMs > 0 && deltaMs < MAX_FRAME_MS) {
@@ -54,10 +58,8 @@ public final class FrameStats {
         }
 
         // Minecraft#getFps() itself only updates once a second.
-        long nowMs = System.currentTimeMillis();
         if (nowMs - lastFpsSampleMs >= 1000) {
             lastFpsSampleMs = nowMs;
-            int fps = mc.getFps();
             if (fpsHistoryCount == AVG_FPS_SECONDS)
                 fpsHistorySum -= fpsHistory[fpsHistoryIdx];
             else
@@ -103,7 +105,10 @@ public final class FrameStats {
      * time. 0 while there are too few frames to say.
      */
     public static int onePercentLow() {
-        long now = System.currentTimeMillis();
+        return onePercentLow(System.currentTimeMillis());
+    }
+
+    static int onePercentLow(long now) {
         if (now - lastOnePercentLowMs < ONE_PERCENT_LOW_INTERVAL_MS)
             return onePercentLowFps;
         lastOnePercentLowMs = now;
@@ -119,6 +124,21 @@ public final class FrameStats {
         double p99 = frameMsSorted[(int) Math.ceil(n * 0.99) - 1];
         onePercentLowFps = (int) Math.round(1000.0 / p99);
         return onePercentLowFps;
+    }
+
+    /** Forgets everything, as if no frame had been seen before {@code nowNanos}. For tests. */
+    static void reset(long nowNanos) {
+        Arrays.fill(fpsHistory, 0);
+        fpsHistoryIdx = 0;
+        fpsHistoryCount = 0;
+        fpsHistorySum = 0;
+        lastFpsSampleMs = Long.MIN_VALUE / 2;
+        Arrays.fill(frameMs, 0);
+        frameIdx = 0;
+        framesCollected = 0;
+        lastFrameNanos = nowNanos;
+        lastOnePercentLowMs = Long.MIN_VALUE / 2;
+        onePercentLowFps = 0;
     }
 
     private FrameStats() {

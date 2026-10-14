@@ -14,7 +14,7 @@ final class PerformanceLines {
             return;
         int fps = f.mc.getFps();
         int avg = FrameStats.avgFps(fps);
-        double ms = Math.round(1000.0 / Math.max(fps, 1) * 10) / 10.0;
+        double ms = Fmt.round1(1000.0 / Math.max(fps, 1));
 
         int fpsColor;
         if (FrameStats.avgFpsSamples() >= FrameStats.MIN_AVG_SAMPLES && avg > 0) {
@@ -75,7 +75,7 @@ final class PerformanceLines {
             double stutter = FrameStats.stutterPercent(FrameStats.avgFps(f.mc.getFps()));
             int color = stutter >= 10.0 ? HudLines.RED : stutter >= 5.0 ? HudLines.YELLOW : HudLines.GREEN;
             separate(line);
-            line.add("Lag: ").add(round1(stutter) + "%", f.color(color));
+            line.add("Lag: ").add(Fmt.round1(stutter) + "%", f.color(color));
         }
         if (tps)
             tps(f, line);
@@ -107,7 +107,7 @@ final class PerformanceLines {
         double ratio = tps / target;
         int color = ratio < 0.75 ? HudLines.RED : ratio < 0.95 ? HudLines.YELLOW : HudLines.GREEN;
         separate(line);
-        line.add(label).add(String.valueOf(round1(tps)), f.color(color));
+        line.add(label).add(String.valueOf(Fmt.round1(tps)), f.color(color));
     }
 
     static void hardware(HudFrame f) {
@@ -120,10 +120,6 @@ final class PerformanceLines {
     private static void separate(HudLines.Line line) {
         if (!line.isEmpty())
             line.add(" | ");
-    }
-
-    static double round1(double value) {
-        return Math.round(value * 10) / 10.0;
     }
 
     private PerformanceLines() {

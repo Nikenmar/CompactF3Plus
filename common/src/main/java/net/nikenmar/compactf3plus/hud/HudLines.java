@@ -1,12 +1,13 @@
 package net.nikenmar.compactf3plus.hud;
 
+import net.minecraft.client.gui.Font;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The lines of one frame, as coloured text segments. Lines and segments are pooled and
- * reused across frames, so building the HUD allocates nothing beyond the strings
- * themselves.
+ * The HUD's lines, as coloured text segments. Lines and segments are pooled and reused
+ * across rebuilds, so building the HUD allocates nothing beyond the strings themselves.
  */
 public final class HudLines {
     public static final int WHITE = 0xFFFFFF;
@@ -17,9 +18,31 @@ public final class HudLines {
 
     private final List<Line> lines = new ArrayList<>();
     private int count = 0;
+    private int maxWidth = 0;
 
     void clear() {
         count = 0;
+        maxWidth = 0;
+    }
+
+    /** Measures every segment once per rebuild; the painter reuses the widths every frame. */
+    void measure(Font font) {
+        maxWidth = 0;
+        for (int i = 0; i < count; i++) {
+            Line line = lines.get(i);
+            int lineWidth = 0;
+            for (int j = 0; j < line.size(); j++) {
+                Segment segment = line.get(j);
+                segment.width = font.width(segment.text);
+                lineWidth += segment.width;
+            }
+            maxWidth = Math.max(maxWidth, lineWidth);
+        }
+    }
+
+    /** Width of the widest line, as of the last {@link #measure}. */
+    int maxWidth() {
+        return maxWidth;
     }
 
     public Line next() {
@@ -92,7 +115,7 @@ public final class HudLines {
     static final class Segment {
         String text;
         int color;
-        // Measured once by the painter and reused for drawing.
+        // Measured once per rebuild and reused for drawing.
         int width;
 
         Segment(String text, int color) {

@@ -20,9 +20,9 @@ final class PlayerLines {
         StringBuilder line = new StringBuilder();
         if (session) {
             long seconds = (System.currentTimeMillis() - CompactF3Plus.sessionStartMillis()) / 1000;
-            line.append("Session: ").append(WorldLines.twoDigits(seconds / 3600)).append(':')
-                    .append(WorldLines.twoDigits(seconds % 3600 / 60)).append(':')
-                    .append(WorldLines.twoDigits(seconds % 60));
+            line.append("Session: ").append(Fmt.twoDigits(seconds / 3600)).append(':')
+                    .append(Fmt.twoDigits(seconds % 3600 / 60)).append(':')
+                    .append(Fmt.twoDigits(seconds % 60));
         }
         // Ping means nothing against the integrated server.
         if (ping && !f.mc.isLocalServer() && f.mc.getConnection() != null) {
@@ -54,7 +54,7 @@ final class PlayerLines {
             f.lines.add(" - Vertical: " + kmhAndMs(vertical));
             f.lines.add(" - Total Speed: " + kmhAndMs(total));
         } else {
-            f.lines.add("Speed: " + round1(total) + " m/s (H: " + round1(horizontal) + " | V: " + round1(vertical) + ")");
+            f.lines.add("Speed: " + Fmt.round1(total) + " m/s (H: " + Fmt.round1(horizontal) + " | V: " + Fmt.round1(vertical) + ")");
         }
     }
 
@@ -65,12 +65,12 @@ final class PlayerLines {
         if (yaw < 0)
             yaw += 360;
         int index = Math.round(yaw / 45f) % 8;
-        f.lines.add("Facing: " + DIRECTIONS[index] + " (" + AXES[index] + ", " + round1(yaw) + "°)");
+        f.lines.add("Facing: " + DIRECTIONS[index] + " (" + AXES[index] + ", " + Fmt.round1(yaw) + "°)");
     }
 
     static void pitch(HudFrame f) {
         if (HudOptions.showPitch.get())
-            f.lines.add("Pitch: " + round1(f.player.getXRot()) + "°");
+            f.lines.add("Pitch: " + Fmt.round1(f.player.getXRot()) + "°");
     }
 
     static void music(HudFrame f) {
@@ -101,15 +101,7 @@ final class PlayerLines {
     }
 
     private static String kmhAndMs(double metresPerSecond) {
-        return round2(metresPerSecond * 3.6) + " km/h (" + round2(metresPerSecond) + " m/s)";
-    }
-
-    private static double round1(double value) {
-        return Math.round(value * 10) / 10.0;
-    }
-
-    private static double round2(double value) {
-        return Math.round(value * 100) / 100.0;
+        return Fmt.round2(metresPerSecond * 3.6) + " km/h (" + Fmt.round2(metresPerSecond) + " m/s)";
     }
 
     private PlayerLines() {

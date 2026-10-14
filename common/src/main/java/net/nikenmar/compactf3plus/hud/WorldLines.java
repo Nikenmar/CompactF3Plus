@@ -20,8 +20,8 @@ final class WorldLines {
     static void coords(HudFrame f) {
         if (!HudOptions.showCoords.get())
             return;
-        f.lines.add("XYZ: " + round1(f.player.getX()) + ", " + round1(f.player.getY()) + ", "
-                + round1(f.player.getZ()));
+        f.lines.add("XYZ: " + Fmt.round1(f.player.getX()) + ", " + Fmt.round1(f.player.getY()) + ", "
+                + Fmt.round1(f.player.getZ()));
     }
 
     // Portal math: the Nether is 1/8 scale horizontally (vanilla dimension types; modded
@@ -59,8 +59,8 @@ final class WorldLines {
         DifficultyInstance difficulty = LocalDifficulty.at(f.mc, f.player.blockPosition());
         if (difficulty == null)
             return;
-        f.lines.add("Local Diff: " + round2(difficulty.getEffectiveDifficulty()) + " | "
-                + round2(difficulty.getSpecialMultiplier()));
+        f.lines.add("Local Diff: " + Fmt.round2(difficulty.getEffectiveDifficulty()) + " | "
+                + Fmt.round2(difficulty.getSpecialMultiplier()));
     }
 
     // "rendered/total", like vanilla F3's E: line. The rendered count is private to
@@ -70,10 +70,16 @@ final class WorldLines {
     static void entities(HudFrame f) {
         if (!HudOptions.showEntities.get())
             return;
-        Matcher stats = ENTITY_STATS.matcher(f.mc.levelRenderer.getEntityStatistics());
-        f.lines.add("Entities: " + (stats.lookingAt()
-                ? stats.group(1) + "/" + stats.group(2)
-                : String.valueOf(f.level.getEntityCount())));
+        String counts = entityCounts(f.mc.levelRenderer.getEntityStatistics());
+        f.lines.add("Entities: " + (counts != null ? counts : String.valueOf(f.level.getEntityCount())));
+    }
+
+    /** "rendered/total" out of LevelRenderer's debug string, or null if it is not in there. */
+    static String entityCounts(String statistics) {
+        if (statistics == null)
+            return null;
+        Matcher stats = ENTITY_STATS.matcher(statistics);
+        return stats.lookingAt() ? stats.group(1) + "/" + stats.group(2) : null;
     }
 
     // Item total first, then how many entities (stacks on the ground) they are split
@@ -107,7 +113,7 @@ final class WorldLines {
             // Tick 0 is 06:00.
             int hour = (int) ((ticks / 1000 + 6) % 24);
             int minute = (int) (ticks % 1000 * 60 / 1000);
-            line.append("Time: ").append(twoDigits(hour)).append(':').append(twoDigits(minute));
+            line.append("Time: ").append(Fmt.twoDigits(hour)).append(':').append(Fmt.twoDigits(minute));
         }
         if (day) {
             if (!line.isEmpty())
@@ -148,24 +154,12 @@ final class WorldLines {
         if (!HudOptions.showBiome.get())
             return;
         ResourceKey<Biome> biome = f.level.getBiome(f.player.blockPosition()).unwrapKey().orElse(null);
-        f.lines.add("Biome: " + (biome != null ? biome.location().toString() : "unknown"));
+        f.lines.add("Biome: " + (biome != null ? DisplayNames.biome(biome.location()) : "Unknown"));
     }
 
     static void dimension(HudFrame f) {
         if (HudOptions.showDimension.get())
-            f.lines.add("Dimension: " + f.level.dimension().location());
-    }
-
-    static String twoDigits(long value) {
-        return value < 10 ? "0" + value : String.valueOf(value);
-    }
-
-    private static double round1(double value) {
-        return Math.round(value * 10) / 10.0;
-    }
-
-    private static double round2(double value) {
-        return Math.round(value * 100) / 100.0;
+            f.lines.add("Dimension: " + DisplayNames.dimension(f.level.dimension().location()));
     }
 
     private WorldLines() {

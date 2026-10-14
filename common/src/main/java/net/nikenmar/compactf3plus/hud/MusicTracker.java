@@ -11,12 +11,15 @@ import net.minecraft.sounds.SoundSource;
 public final class MusicTracker {
     private static SoundInstance current;
     private static String title = "";
+    // Set once the concrete sound file is known: the title is final from then on.
+    private static boolean resolved;
 
     /** Every played sound passes through here; only music and records are kept. */
     public static void onSoundPlayed(SoundInstance sound) {
         if (sound != null && (sound.getSource() == SoundSource.MUSIC || sound.getSource() == SoundSource.RECORDS)) {
             current = sound;
             title = "Unknown";
+            resolved = false;
         }
     }
 
@@ -29,13 +32,16 @@ public final class MusicTracker {
             title = "";
             return null;
         }
-        // The concrete sound file is only resolved once the instance starts playing, so
-        // the title is refined on the first frames it is available.
+        if (resolved)
+            return title;
+        // The concrete sound file is only resolved once the instance starts playing; until
+        // then the title comes from the sound event's name.
         try {
             if (current.getSound() != null && current.getSound().getLocation() != null) {
                 String refined = format(current.getSound().getLocation().getPath());
                 if (!refined.equals("Unknown"))
                     title = refined;
+                resolved = true;
             } else if (title.equals("Unknown")) {
                 title = format(current.getLocation().getPath());
             }
@@ -46,19 +52,19 @@ public final class MusicTracker {
     }
 
     // "music/game/swamp/aerie" -> "Aerie"; "records/pigstep" -> "Pigstep".
-    private static String format(String rawPath) {
+    static String format(String rawPath) {
         if (rawPath == null)
             return "Unknown";
-        String[] parts = rawPath.split("[/.]");
+        String name = rawPath.substring(Math.max(rawPath.lastIndexOf('/'), rawPath.lastIndexOf('.')) + 1);
         StringBuilder sb = new StringBuilder();
-        for (String word : parts[parts.length - 1].split("_")) {
+        for (String word : name.split("_")) {
             if (word.isEmpty())
                 continue;
             if (sb.length() > 0)
                 sb.append(' ');
             sb.append(Character.toUpperCase(word.charAt(0))).append(word, 1, word.length());
         }
-        return sb.toString();
+        return sb.isEmpty() ? "Unknown" : sb.toString();
     }
 
     private MusicTracker() {

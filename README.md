@@ -14,6 +14,8 @@ One jar runs on **NeoForge** and **Fabric** (Fabric API required; Mod Menu optio
 
 The release jar is `universal/build/libs/compactf3plus-<version>-1.21.1.jar`. The per-loader jars in `neoforge/` and `fabric/` are intermediate build outputs.
 
+The build also runs the unit tests in `common/src/test` (GPU name cleaning, frame statistics, the TPS estimate, text formatting); `./gradlew :common:test` runs them alone.
+
 Gradle runs on JDK 21 by itself (`gradle/gradle-daemon-jvm.properties`), whatever `JAVA_HOME` points to.
 
 ## Project layout
