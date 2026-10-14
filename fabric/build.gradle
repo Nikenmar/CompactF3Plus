@@ -74,9 +74,9 @@ tasks.named('remapJar') {
 }
 
 // Release check: Loom's production run (intermediary names, mods loaded from jars, no dev
-// classes) with the merged universal jar plus the published Fabric API and Mod Menu jars.
+// classes) with the release jar plus the published Fabric API and Mod Menu jars.
 configurations {
-    universalRunMods {
+    releaseRunMods {
         canBeResolved = true
         canBeConsumed = false
         transitive = false
@@ -84,15 +84,13 @@ configurations {
 }
 
 dependencies {
-    universalRunMods "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
-    universalRunMods "com.terraformersmc:modmenu:${modmenu_version}"
+    releaseRunMods "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    releaseRunMods "com.terraformersmc:modmenu:${modmenu_version}"
 }
 
-tasks.register('runClientUniversal', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-    // setFrom, not from: the task adds this module's own remapJar by default, and with two
-    // compactf3plus jars present Fabric would pick one and the check would prove nothing.
-    mods.setFrom project(':universal').tasks.named('universalJar'), configurations.universalRunMods
-    runDir = project.file('run-universal')
+tasks.register('runClientRelease', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.setFrom tasks.named('remapJar'), configurations.releaseRunMods
+    runDir = project.file('run-release')
     if (project.hasProperty('quickPlay')) {
         programArgs.addAll '--quickPlaySingleplayer', project.property('quickPlay').toString()
     }

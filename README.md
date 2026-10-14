@@ -2,7 +2,7 @@
 
 **Compact F3 Plus** is a client-side mod for Minecraft 1.21.1 that replaces the vanilla F3 debug screen with a clean and minimal HUD overlay. It focuses on displaying essential debugging information in a compact format.
 
-One jar runs on **NeoForge** and **Fabric** (Fabric API required; Mod Menu optional).
+Available for **NeoForge** and **Fabric**, one jar each (Fabric needs Fabric API; Mod Menu optional).
 
 *(This is an actively maintained fork of the original "Compact F3" by username65735.)*
 
@@ -12,9 +12,12 @@ One jar runs on **NeoForge** and **Fabric** (Fabric API required; Mod Menu optio
 ./gradlew build
 ```
 
-The release jar is `universal/build/libs/compactf3plus-<version>-1.21.1.jar`. The per-loader jars in `neoforge/` and `fabric/` are intermediate build outputs.
+The release jars:
 
-The build also runs the unit tests in `common/src/test` (GPU name cleaning, frame statistics, the TPS estimate, text formatting); `./gradlew :common:test` runs them alone.
+- NeoForge: `neoforge/build/libs/compactf3plus-<version>-neoforge-1.21.1.jar`
+- Fabric: `fabric/build/libs/compactf3plus-<version>-fabric-1.21.1.jar`
+
+The build also runs the unit tests in `common/src/test` (GPU name cleaning, frame statistics, the TPS estimate, text formatting, line order); `./gradlew :common:test` runs them alone.
 
 Gradle runs on JDK 21 by itself (`gradle/gradle-daemon-jvm.properties`), whatever `JAVA_HOME` points to.
 
@@ -23,9 +26,8 @@ Gradle runs on JDK 21 by itself (`gradle/gradle-daemon-jvm.properties`), whateve
 | Module | Contents |
 |---|---|
 | `common` | All mod logic, compiled against plain Vanilla 1.21.1 (Mojang names) |
-| `neoforge` | NeoForge entry point, events, `ModConfigSpec` config |
-| `fabric` | Fabric entry point, mixins, JSON config, Mod Menu integration |
-| `universal` | Merges both into the release jar |
+| `neoforge` | NeoForge entry point, events, `ModConfigSpec` config; builds the NeoForge jar |
+| `fabric` | Fabric entry point, mixins, JSON config, Mod Menu integration; builds the Fabric jar |
 
 ## Running in development
 
@@ -36,9 +38,9 @@ Gradle runs on JDK 21 by itself (`gradle/gradle-daemon-jvm.properties`), whateve
 
 Add `-PquickPlay="<world name>"` to load straight into a save.
 
-Before a release, `runClientUniversal` on each loader starts the game with the merged universal jar from that module's `run-universal/mods` folder instead of the development classes:
+Before a release, `runClientRelease` on each loader starts the game with that loader's release jar, from the module's `run-release` folder, instead of the development classes:
 
 ```bash
-./gradlew :neoforge:runClientUniversal
-./gradlew :fabric:runClientUniversal
+./gradlew :neoforge:runClientRelease
+./gradlew :fabric:runClientRelease
 ```

@@ -13,5 +13,5 @@ plugins {
 rootProject.name = 'compactf3plus'
 
 // common: loader-agnostic code against Vanilla. neoforge/fabric: thin platform glue that
-// compiles common's sources in. universal: merges both into one jar.
-include 'common', 'neoforge', 'fabric', 'universal'
+// compiles common's sources in; each builds its own release jar.
+include 'common', 'neoforge', 'fabric'

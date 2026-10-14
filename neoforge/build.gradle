@@ -3,10 +3,10 @@ plugins {
     id 'net.neoforged.moddev' version "${moddevgradle_version}"
 }
 
-// Empty source set for the clientUniversal run: Minecraft and NeoForge on the classpath,
+// Empty source set for the clientRelease run: Minecraft and NeoForge on the classpath,
 // none of this module's own classes.
 sourceSets {
-    universalRun
+    releaseRun
 }
 
 configurations {
@@ -59,12 +59,12 @@ neoForge {
                 programArguments.addAll '--quickPlaySingleplayer', project.property('quickPlay').toString()
             }
         }
-        // Release check: runs the merged universal jar from run-universal/mods with none of
-        // this module's own classes on the classpath, the way a player's game loads it.
-        clientUniversal {
+        // Release check: runs the release jar from run-release/mods with none of this
+        // module's own classes on the classpath, the way a player's game loads it.
+        clientRelease {
             client()
-            gameDirectory = project.file('run-universal')
-            sourceSet = sourceSets.universalRun
+            gameDirectory = project.file('run-release')
+            sourceSet = sourceSets.releaseRun
             loadedMods = []
             if (project.hasProperty('quickPlay')) {
                 programArguments.addAll '--quickPlaySingleplayer', project.property('quickPlay').toString()
@@ -79,7 +79,7 @@ neoForge {
     }
 }
 
-neoForge.addModdingDependenciesTo sourceSets.universalRun
+neoForge.addModdingDependenciesTo sourceSets.releaseRun
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     inputs.properties modProperties
@@ -94,10 +94,10 @@ tasks.named('jar', Jar) {
     archiveFileName = "${mod_id}-${mod_version}-neoforge-${minecraft_version}.jar"
 }
 
-def prepareUniversalRun = tasks.register('prepareUniversalRun', Sync) {
-    from project(':universal').tasks.named('universalJar')
-    into 'run-universal/mods'
+def prepareReleaseRun = tasks.register('prepareReleaseRun', Sync) {
+    from tasks.named('jar')
+    into 'run-release/mods'
 }
-tasks.matching { it.name == 'runClientUniversal' }.configureEach {
-    dependsOn prepareUniversalRun
+tasks.matching { it.name == 'runClientRelease' }.configureEach {
+    dependsOn prepareReleaseRun
 }
