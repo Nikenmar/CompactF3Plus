@@ -1,0 +1,32 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version "${moddevgradle_version}"
+}
+
+// Vanilla Minecraft with Mojang names and no loader code: whatever compiles here runs on
+// NeoForge and Forge as-is (both use Mojang names at runtime) and is remapped for Fabric.
+neoForge {
+    neoFormVersion = neoform_version
+    parchment {
+        minecraftVersion = parchment_minecraft_version
+        mappingsVersion = parchment_mappings_version
+    }
+}
+
+// Loader modules compile these sources and resources into their own jars, so each loader
+// runs the shared code from its own classpath in development.
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonResources {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    commonJava sourceSets.main.java.sourceDirectories.singleFile
+    commonResources sourceSets.main.resources.sourceDirectories.singleFile
+}

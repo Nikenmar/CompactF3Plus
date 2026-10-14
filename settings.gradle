@@ -1,11 +1,18 @@
 pluginManagement {
     repositories {
-        mavenLocal()
         gradlePluginPortal()
         maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.minecraftforge.net/' }
     }
 }
 
 plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.9.0'
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.10.0'
 }
+
+rootProject.name = 'compactf3plus'
+
+// common: loader-agnostic code against Vanilla. neoforge/forge/fabric: thin platform
+// glue that compiles common's sources in. universal: merges all three into one jar.
+include 'common', 'neoforge', 'forge', 'fabric', 'universal'

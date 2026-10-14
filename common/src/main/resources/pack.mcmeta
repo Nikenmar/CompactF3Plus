@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Compact F3 Plus resources",
+    "pack_format": 34,
+    "supported_formats": [34, 48]
+  }
+}
