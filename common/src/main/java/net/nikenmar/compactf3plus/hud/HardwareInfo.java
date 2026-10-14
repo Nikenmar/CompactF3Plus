@@ -11,18 +11,11 @@ final class HardwareInfo {
     private static String cpuName;
 
     // GL_RENDERER is the adapter actually driving the game, the useful part on
-    // hybrid-graphics laptops. NVIDIA appends bus and instruction-set noise after a slash
-    // ("RTX 3070/PCIe/SSE2"); nothing after it names the card.
+    // hybrid-graphics laptops. Drivers append bus, driver and kernel details; GpuNames
+    // keeps only the card's name.
     static String gpuName() {
-        if (gpuName == null) {
-            String renderer = GlUtil.getRenderer();
-            if (renderer == null || renderer.isBlank()) {
-                gpuName = "Unknown";
-            } else {
-                int slash = renderer.indexOf('/');
-                gpuName = (slash > 0 ? renderer.substring(0, slash) : renderer).trim();
-            }
-        }
+        if (gpuName == null)
+            gpuName = GpuNames.clean(GlUtil.getRenderer());
         return gpuName;
     }
 
