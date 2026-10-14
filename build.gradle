@@ -1,5 +1,5 @@
 // Settings every module shares. Each loader's Gradle plugin is applied only in its own
-// module, so Loom, ModDevGradle and ForgeGradle each get an isolated classloader.
+// module, so Loom and ModDevGradle each get an isolated classloader.
 subprojects {
     group = mod_group_id
     version = mod_version
@@ -18,7 +18,7 @@ subprojects {
         }
     }
 
-    // Values substituted into neoforge.mods.toml, mods.toml and fabric.mod.json.
+    // Values substituted into neoforge.mods.toml and fabric.mod.json.
     ext.modProperties = [
             mod_id                         : mod_id,
             mod_name                       : mod_name,
@@ -30,8 +30,6 @@ subprojects {
             minecraft_version_range        : minecraft_version_range,
             neoforge_version_range         : neoforge_version_range,
             neoforge_loader_version_range  : neoforge_loader_version_range,
-            forge_version_range            : forge_version_range,
-            forge_loader_version_range     : forge_loader_version_range,
             fabric_loader_min_version      : fabric_loader_min_version,
             java_version                   : java_version,
     ]

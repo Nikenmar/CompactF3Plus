@@ -11,7 +11,7 @@ import java.util.jar.JarOutputStream
 import java.util.jar.Manifest
 
 // ASM lives on this module's own buildscript classpath only, so it cannot clash with the
-// ASM versions Loom, ModDevGradle and ForgeGradle bring along in their modules.
+// ASM versions Loom and ModDevGradle bring along in their modules.
 buildscript {
     repositories {
         mavenCentral()
@@ -26,17 +26,17 @@ plugins {
 }
 
 /**
- * One jar for NeoForge, Forge and Fabric on Minecraft 1.21.1.
+ * One jar for NeoForge and Fabric on Minecraft 1.21.1.
  *
- * - NeoForge and Forge both run with Mojang names, so they share the common classes
- *   compiled against plain Vanilla (from :common), plus their own small platform package.
- *   NeoForge reads META-INF/neoforge.mods.toml, Forge reads META-INF/mods.toml; each
- *   ignores the other's file and @Mod annotation.
+ * - NeoForge runs with Mojang names, so it uses the common classes compiled against plain
+ *   Vanilla (from :common) as they are, plus its own small platform package. It reads
+ *   META-INF/neoforge.mods.toml and ignores fabric.mod.json.
  * - Fabric runs with intermediary names, so it gets its own copy of everything: the remapped
  *   Fabric jar, relocated from net.nikenmar.compactf3plus to
  *   net.nikenmar.compactf3plus.intermediary so the two copies never share a class name.
  *   Only Fabric reads fabric.mod.json and the mixin config it points to.
- * - Nothing goes into the manifest's MixinConfigs: Forge would load mixins from there.
+ * - Nothing goes into the manifest's MixinConfigs: only Fabric has mixins, and it reads
+ *   them from fabric.mod.json.
  */
 class PrefixRemapper extends Remapper {
     final String from
@@ -58,13 +58,12 @@ def fabricPackage = 'net/nikenmar/compactf3plus/intermediary/'
 
 def commonJar = project(':common').tasks.named('jar', Jar).flatMap { it.archiveFile }
 def neoforgeJar = project(':neoforge').tasks.named('jar', Jar).flatMap { it.archiveFile }
-def forgeJar = project(':forge').tasks.named('jar', Jar).flatMap { it.archiveFile }
 def fabricJar = project(':fabric').tasks.named('remapJar').flatMap { it.archiveFile }
 
 def universalJar = tasks.register('universalJar') {
     group = 'build'
-    description = 'Merges the NeoForge, Forge and Fabric builds into one jar.'
-    inputs.files(commonJar, neoforgeJar, forgeJar, fabricJar)
+    description = 'Merges the NeoForge and Fabric builds into one jar.'
+    inputs.files(commonJar, neoforgeJar, fabricJar)
     def output = layout.buildDirectory.file("libs/${mod_id}-${mod_version}-${minecraft_version}.jar")
     outputs.file(output)
 
@@ -90,17 +89,13 @@ def universalJar = tasks.register('universalJar') {
             if (name != 'META-INF/MANIFEST.MF')
                 put(name, bytes, 'common')
         }
-        // Platform glue only; their copies of the common classes are not used.
+        // Platform glue only; its copy of the common classes is not used.
         eachEntry(neoforgeJar.get().asFile) { String name, byte[] bytes ->
             if (name.startsWith(basePackage + 'neoforge/') || name == 'META-INF/neoforge.mods.toml')
                 put(name, bytes, 'neoforge')
         }
-        eachEntry(forgeJar.get().asFile) { String name, byte[] bytes ->
-            if (name.startsWith(basePackage + 'forge/') || name == 'META-INF/mods.toml')
-                put(name, bytes, 'forge')
-        }
 
-        // The whole Fabric build, relocated. Assets and pack.mcmeta are already in from common.
+        // The whole Fabric build, relocated. Assets are already in from common.
         def remapper = new PrefixRemapper(basePackage, fabricPackage)
         def relocateText = { String text ->
             text.replace(basePackage, fabricPackage)

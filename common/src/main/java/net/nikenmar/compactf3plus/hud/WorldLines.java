@@ -77,14 +77,22 @@ final class WorldLines {
     }
 
     // Item total first, then how many entities (stacks on the ground) they are split
-    // across. Only items actually in sight count, see DroppedItemScanner.
+    // across. Only items actually in sight count, see DroppedItemScanner; with
+    // showAllDroppedItems each figure becomes "seen/all nearby", like vanilla's E: line.
     static void droppedItems(HudFrame f) {
         if (!HudOptions.showDroppedItems.get())
             return;
-        DroppedItemScanner.scan(f.mc, f.player);
+        boolean all = HudOptions.showAllDroppedItems.get();
+        DroppedItemScanner.scan(f.mc, f.player, all);
         int stacks = DroppedItemScanner.stacks();
-        f.lines.add("Dropped Items: " + DroppedItemScanner.items() + " (" + stacks
-                + (stacks == 1 ? " stack)" : " stacks)"));
+        if (!all) {
+            f.lines.add("Dropped Items: " + DroppedItemScanner.items() + " (" + stacks
+                    + (stacks == 1 ? " stack)" : " stacks)"));
+            return;
+        }
+        int allStacks = DroppedItemScanner.allStacks();
+        f.lines.add("Dropped Items: " + DroppedItemScanner.items() + "/" + DroppedItemScanner.allItems()
+                + " (" + stacks + "/" + allStacks + (allStacks == 1 ? " stack)" : " stacks)"));
     }
 
     static void time(HudFrame f) {

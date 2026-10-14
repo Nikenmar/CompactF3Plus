@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * Every setting of the mod, declared once. Each platform walks {@link #all()} to build its
- * own config file from it (NeoForge and Forge a TOML spec, Fabric a JSON file), so keys,
+ * own config file from it (NeoForge a TOML spec, Fabric a JSON file), so keys,
  * defaults, ranges and comments cannot drift apart between loaders.
  * <p>
  * Keys and sections are the ones the single-loader NeoForge builds already wrote, so an
@@ -45,6 +45,9 @@ public final class HudOptions {
     public static final BoolOption showDroppedItems = bool(Section.SECTIONS, "showDroppedItems", false,
             "Show how many dropped items you can currently see: on screen and not",
             "hidden behind blocks.");
+    public static final BoolOption showAllDroppedItems = bool(Section.SECTIONS, "showAllDroppedItems", false,
+            "Add the total of dropped items nearby, seen or not: in your render distance in",
+            "singleplayer, within the server's entity range in multiplayer.");
     public static final BoolOption showSession = bool(Section.SECTIONS, "showSession", true,
             "Show session time line");
     public static final BoolOption showPing = bool(Section.SECTIONS, "showPing", true, "Show ping line");

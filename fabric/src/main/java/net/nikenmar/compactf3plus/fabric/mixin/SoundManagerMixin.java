@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Feeds the Music line; NeoForge and Forge use their PlaySoundEvent instead. */
+/** Feeds the Music line; NeoForge uses its PlaySoundEvent instead. */
 @Mixin(SoundManager.class)
 abstract class SoundManagerMixin {
 

@@ -5,7 +5,7 @@ import net.minecraft.network.Connection;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** The Netty channel the ~TPS estimator listens on. NeoForge and Forge expose it publicly. */
+/** The Netty channel the ~TPS estimator listens on. NeoForge exposes it publicly. */
 @Mixin(Connection.class)
 public interface ConnectionAccessor {
 

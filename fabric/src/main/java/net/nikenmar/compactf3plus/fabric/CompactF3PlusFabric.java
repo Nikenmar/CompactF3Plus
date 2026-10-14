@@ -32,7 +32,7 @@ public final class CompactF3PlusFabric implements ClientModInitializer {
                 return ((ConnectionAccessor) connection).compactf3plus$channel();
             }
 
-            // Same choice NeoForge's and Forge's patched getFrustum() make: the frustum
+            // Same choice NeoForge's patched getFrustum() makes: the frustum
             // captured for debugging if there is one, else the live culling frustum.
             @Override
             public Frustum frustum(Minecraft mc) {

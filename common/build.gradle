@@ -4,7 +4,7 @@ plugins {
 }
 
 // Vanilla Minecraft with Mojang names and no loader code: whatever compiles here runs on
-// NeoForge and Forge as-is (both use Mojang names at runtime) and is remapped for Fabric.
+// NeoForge as-is (it uses Mojang names at runtime) and is remapped for Fabric.
 neoForge {
     neoFormVersion = neoform_version
     parchment {

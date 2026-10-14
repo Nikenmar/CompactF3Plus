@@ -5,7 +5,7 @@ import net.minecraft.client.renderer.culling.Frustum;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** The frustums the dropped-items count is culled by. NeoForge and Forge expose getFrustum(). */
+/** The frustums the dropped-items count is culled by. NeoForge exposes getFrustum(). */
 @Mixin(LevelRenderer.class)
 public interface LevelRendererAccessor {
 

@@ -152,8 +152,9 @@ public class CompactF3PlusConfigScreen extends Screen {
                 toggle("Entity", HudOptions.showTargetEntity));
         tab.row(toggle("Crop Growth", HudOptions.showCropGrowth), null);
         tab.section("Nearby");
-        tab.row(toggle("Entities", HudOptions.showEntities),
-                toggle("Dropped Items", HudOptions.showDroppedItems));
+        CycleButton<Boolean> dropped = toggle("Dropped Items", HudOptions.showDroppedItems);
+        tab.row(dropped, requires(toggle("All Nearby", HudOptions.showAllDroppedItems), dropped));
+        tab.row(toggle("Entities", HudOptions.showEntities), null);
         tab.section("Session");
         tab.row(toggle("Play Time", HudOptions.showSession), toggle("Ping", HudOptions.showPing));
         tab.row(toggle("Durability", HudOptions.showDurability),

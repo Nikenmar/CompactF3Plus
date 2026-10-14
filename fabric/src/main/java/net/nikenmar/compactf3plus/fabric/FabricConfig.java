@@ -24,7 +24,7 @@ import java.nio.file.Path;
 /**
  * Fabric has no config system of its own, so the options live in a flat JSON object in
  * {@code config/compactf3plus.json}: one key per option, the same keys as the TOML on
- * NeoForge and Forge. The 1.21 Fabric builds wrote this very file with these very keys,
+ * NeoForge. The 1.21 Fabric builds wrote this very file with these very keys,
  * so an existing file is picked up unchanged. Options keep their values in memory (the
  * default backend of {@link Option}); this class only reads and writes the file.
  */

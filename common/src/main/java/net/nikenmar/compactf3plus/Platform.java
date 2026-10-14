@@ -6,10 +6,10 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.network.Connection;
 
 /**
- * The few things shared code needs that Vanilla keeps private. NeoForge and Forge both
- * patch in public accessors for them; Fabric reaches them through accessor mixins.
+ * The few things shared code needs that Vanilla keeps private. NeoForge patches in public
+ * accessors for them; Fabric reaches them through accessor mixins.
  * Common code is compiled against plain Vanilla precisely so a loader-only method cannot
- * slip in unnoticed and break the other loaders.
+ * slip in unnoticed and break the other loader.
  */
 public interface Platform {
 
