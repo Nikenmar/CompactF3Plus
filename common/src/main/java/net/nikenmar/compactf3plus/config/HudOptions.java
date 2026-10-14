@@ -77,7 +77,7 @@ public final class HudOptions {
     // ---- Look and behaviour ----
     public static final BoolOption colorIndicators = bool(Section.VISUALS, "colorIndicators", false,
             "Color-code FPS, TPS, Lag and LSFG values (green/yellow/red), and mark",
-            "block light red where hostile mobs can spawn");
+            "block light red where hostile mobs can spawn right now");
     public static final BoolOption textShadow = bool(Section.VISUALS, "textShadow", false,
             "Render text with shadow");
     public static final BoolOption detailedSpeed = bool(Section.VISUALS, "detailedSpeed", false,

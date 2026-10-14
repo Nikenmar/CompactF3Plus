@@ -115,11 +115,21 @@ final class WorldLines {
         BlockPos pos = f.player.blockPosition();
         int blockLight = f.level.getBrightness(LightLayer.BLOCK, pos);
         int skyLight = f.level.getBrightness(LightLayer.SKY, pos);
-        // Hostile mobs can spawn where block light is at or below the dimension's limit
-        // (0 in the Overworld since 1.18). A limit of 15 means light never stops them
-        // (the Nether), so there is nothing to warn about there.
+        // Red only where hostile mobs can spawn right now, by the same two light tests as
+        // Monster#isDarkEnoughToSpawn: block light at or below the dimension's limit (0 in
+        // the Overworld), AND the combined light (block, or sky minus the current day/night
+        // and storm darkening) within the dimension's spawn light range (0-7 in the
+        // Overworld). An open field in daylight has block light 0 but sky 15, and nothing
+        // spawns there. A block limit of 15 means light never stops them (the Nether),
+        // so there is nothing to warn about there.
         int spawnLimit = f.level.dimensionType().monsterSpawnBlockLightLimit();
-        boolean mobsCanSpawn = spawnLimit < 15 && blockLight <= spawnLimit;
+        boolean mobsCanSpawn = false;
+        if (spawnLimit < 15 && blockLight <= spawnLimit) {
+            int combined = f.level.isThundering()
+                    ? f.level.getMaxLocalRawBrightness(pos, 10)
+                    : f.level.getMaxLocalRawBrightness(pos);
+            mobsCanSpawn = combined <= f.level.dimensionType().monsterSpawnLightTest().getMaxValue();
+        }
         f.lines.next()
                 .add("Light: ")
                 .add(String.valueOf(blockLight), mobsCanSpawn ? f.color(HudLines.RED) : HudLines.WHITE)
