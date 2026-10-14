@@ -89,8 +89,9 @@ dependencies {
 }
 
 tasks.register('runClientUniversal', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-    mods.from project(':universal').tasks.named('universalJar')
-    mods.from configurations.universalRunMods
+    // setFrom, not from: the task adds this module's own remapJar by default, and with two
+    // compactf3plus jars present Fabric would pick one and the check would prove nothing.
+    mods.setFrom project(':universal').tasks.named('universalJar'), configurations.universalRunMods
     runDir = project.file('run-universal')
     if (project.hasProperty('quickPlay')) {
         programArgs.addAll '--quickPlaySingleplayer', project.property('quickPlay').toString()
