@@ -6,17 +6,19 @@ import io.netty.channel.ChannelPipeline;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
-import net.neoforged.neoforge.network.payload.ClientboundCustomSetTimePayload;
 
 import java.util.NoSuchElementException;
+import java.util.OptionalLong;
+import java.util.function.Function;
 
 /**
  * Estimates a remote server's TPS from the time sync it sends anyway.
  * <p>
  * Every 20 of its own ticks a server sends the world's game time: as the vanilla
- * {@link ClientboundSetTimePacket}, or, to a NeoForge client on a NeoForge server, as
- * {@link ClientboundCustomSetTimePayload} instead ({@code MinecraftServer#synchronizeTime}
- * picks one per player). The game-time gained between two syncs over the wall-clock time
+ * {@link ClientboundSetTimePacket}, or as a loader-specific replacement (a NeoForge server
+ * sends NeoForge clients {@code ClientboundCustomSetTimePayload} instead). Platforms that
+ * have such a replacement teach the estimator to read it with
+ * {@link #setCustomTimeSync}. The game-time gained between two syncs over the wall-clock time
  * between their arrival is the server's tick rate across that stretch. Arrival times
  * carry network jitter, so the estimate spans a window of several syncs, and it stays an
  * estimate: the HUD labels it {@code ~TPS}.
@@ -27,7 +29,7 @@ import java.util.NoSuchElementException;
  * client gets to when the server sent it; the HUD reads on the render thread, hence the
  * synchronization.
  */
-final class ServerTpsEstimator {
+public final class ServerTpsEstimator {
     private static final String HANDLER_NAME = "compactf3plus_tps";
     // Name Connection#configurePacketHandler gives its own handler.
     private static final String VANILLA_HANDLER_NAME = "packet_handler";
@@ -48,11 +50,19 @@ final class ServerTpsEstimator {
     private static int head;
     private static int count;
 
+    // Reads the game time out of a loader-specific custom payload, or empty if the
+    // payload is something else. Set once by the platform; vanilla-only by default.
+    private static Function<Object, OptionalLong> customTimeSync = payload -> OptionalLong.empty();
+
+    public static void setCustomTimeSync(Function<Object, OptionalLong> reader) {
+        customTimeSync = reader;
+    }
+
     /**
      * Starts listening on a freshly logged-in connection. Integrated-server (memory)
      * connections are skipped: there the real tick time is read from the server itself.
      */
-    static void attach(Connection connection) {
+    public static void attach(Connection connection) {
         reset();
         if (connection == null || connection.isMemoryConnection() || connection.channel() == null)
             return;
@@ -75,7 +85,7 @@ final class ServerTpsEstimator {
      * Ticks per second over the current window, or NaN while there are too few syncs
      * to say anything.
      */
-    static synchronized double estimate() {
+    public static synchronized double estimate() {
         if (count < MIN_SAMPLES)
             return Double.NaN;
         int newest = (head - 1 + WINDOW) % WINDOW;
@@ -116,9 +126,10 @@ final class ServerTpsEstimator {
         public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
             if (msg instanceof ClientboundSetTimePacket time) {
                 record(time.getGameTime(), System.nanoTime());
-            } else if (msg instanceof ClientboundCustomPayloadPacket custom
-                    && custom.payload() instanceof ClientboundCustomSetTimePayload time) {
-                record(time.gameTime(), System.nanoTime());
+            } else if (msg instanceof ClientboundCustomPayloadPacket custom) {
+                OptionalLong gameTime = customTimeSync.apply(custom.payload());
+                if (gameTime.isPresent())
+                    record(gameTime.getAsLong(), System.nanoTime());
             }
             super.channelRead(ctx, msg);
         }

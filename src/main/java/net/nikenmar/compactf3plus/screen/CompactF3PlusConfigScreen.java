@@ -1,4 +1,4 @@
-package net.nikenmar.compactf3plus;
+package net.nikenmar.compactf3plus.screen;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -22,7 +22,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.nikenmar.compactf3plus.config.BoolOption;
+import net.nikenmar.compactf3plus.config.HudOptions;
+import net.nikenmar.compactf3plus.config.IntOption;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +49,7 @@ public class CompactF3PlusConfigScreen extends Screen {
 
     private static final Component ON = Component.literal("ON").withStyle(ChatFormatting.GREEN);
     private static final Component OFF = Component.literal("OFF").withStyle(ChatFormatting.GRAY);
-    // Index order must match CompactF3PlusConfig.hudAnchor.
+    // Index order must match HudOptions.hudAnchor.
     private static final String[] ANCHOR_NAMES = {"Top Left", "Top Right", "Bottom Left", "Bottom Right"};
     private static final List<Integer> ANCHOR_VALUES = List.of(0, 1, 2, 3);
 
@@ -111,95 +113,93 @@ public class CompactF3PlusConfigScreen extends Screen {
     private SettingsTab performanceTab() {
         SettingsTab tab = new SettingsTab("Performance");
         tab.section("Frame Rate");
-        CycleButton<Boolean> fps = toggle("FPS", CompactF3PlusConfig.showFps);
-        tab.row(fps, requires(toggle("1% Low", CompactF3PlusConfig.showOnePercentLow), fps));
-        tab.row(toggle("Lag", CompactF3PlusConfig.showLag), toggle("LSFG", CompactF3PlusConfig.showLsfg));
+        CycleButton<Boolean> fps = toggle("FPS", HudOptions.showFps);
+        tab.row(fps, requires(toggle("1% Low", HudOptions.showOnePercentLow), fps));
+        tab.row(toggle("Lag", HudOptions.showLag), toggle("LSFG", HudOptions.showLsfg));
         tab.section("System");
-        tab.row(toggle("RAM", CompactF3PlusConfig.showSystem), toggle("TPS", CompactF3PlusConfig.showTps));
-        tab.row(toggle("GPU", CompactF3PlusConfig.showGpu), toggle("CPU", CompactF3PlusConfig.showCpu));
+        tab.row(toggle("RAM", HudOptions.showSystem), toggle("TPS", HudOptions.showTps));
+        tab.row(toggle("GPU", HudOptions.showGpu), toggle("CPU", HudOptions.showCpu));
         return tab;
     }
 
     private SettingsTab worldTab() {
         SettingsTab tab = new SettingsTab("World");
         tab.section("Location");
-        tab.row(toggle("Coordinates", CompactF3PlusConfig.showCoords),
-                toggle("Nether Coords", CompactF3PlusConfig.showNetherCoords));
-        tab.row(toggle("Chunk / Slime", CompactF3PlusConfig.showSubchunk),
-                toggle("Dimension", CompactF3PlusConfig.showDimension));
-        tab.row(toggle("Facing", CompactF3PlusConfig.showFacing), toggle("Pitch", CompactF3PlusConfig.showPitch));
+        tab.row(toggle("Coordinates", HudOptions.showCoords),
+                toggle("Nether Coords", HudOptions.showNetherCoords));
+        tab.row(toggle("Chunk / Slime", HudOptions.showSubchunk),
+                toggle("Dimension", HudOptions.showDimension));
+        tab.row(toggle("Facing", HudOptions.showFacing), toggle("Pitch", HudOptions.showPitch));
         tab.section("Movement");
-        CycleButton<Boolean> speed = toggle("Speed", CompactF3PlusConfig.showSpeed);
-        tab.row(speed, requires(toggle("Detailed", CompactF3PlusConfig.detailedSpeed), speed));
+        CycleButton<Boolean> speed = toggle("Speed", HudOptions.showSpeed);
+        tab.row(speed, requires(toggle("Detailed", HudOptions.detailedSpeed), speed));
         tab.section("Environment");
-        tab.row(toggle("Time", CompactF3PlusConfig.showTime), toggle("Day", CompactF3PlusConfig.showDay));
-        tab.row(toggle("Light", CompactF3PlusConfig.showLight), toggle("Biome", CompactF3PlusConfig.showBiome));
-        tab.row(toggle("Local Difficulty", CompactF3PlusConfig.showLocalDifficulty), null);
+        tab.row(toggle("Time", HudOptions.showTime), toggle("Day", HudOptions.showDay));
+        tab.row(toggle("Light", HudOptions.showLight), toggle("Biome", HudOptions.showBiome));
+        tab.row(toggle("Local Difficulty", HudOptions.showLocalDifficulty), null);
         return tab;
     }
 
     private SettingsTab detailsTab() {
         SettingsTab tab = new SettingsTab("Details");
         tab.section("Looking At");
-        CycleButton<Boolean> block = toggle("Block", CompactF3PlusConfig.showTargetBlock);
-        tab.row(block, requires(toggle("Block States", CompactF3PlusConfig.showTargetProperties), block));
-        tab.row(toggle("Fluid", CompactF3PlusConfig.showTargetFluid),
-                toggle("Entity", CompactF3PlusConfig.showTargetEntity));
-        tab.row(toggle("Crop Growth", CompactF3PlusConfig.showCropGrowth), null);
+        CycleButton<Boolean> block = toggle("Block", HudOptions.showTargetBlock);
+        tab.row(block, requires(toggle("Block States", HudOptions.showTargetProperties), block));
+        tab.row(toggle("Fluid", HudOptions.showTargetFluid),
+                toggle("Entity", HudOptions.showTargetEntity));
+        tab.row(toggle("Crop Growth", HudOptions.showCropGrowth), null);
         tab.section("Nearby");
-        tab.row(toggle("Entities", CompactF3PlusConfig.showEntities),
-                toggle("Dropped Items", CompactF3PlusConfig.showDroppedItems));
+        tab.row(toggle("Entities", HudOptions.showEntities),
+                toggle("Dropped Items", HudOptions.showDroppedItems));
         tab.section("Session");
-        tab.row(toggle("Play Time", CompactF3PlusConfig.showSession), toggle("Ping", CompactF3PlusConfig.showPing));
-        tab.row(toggle("Durability", CompactF3PlusConfig.showDurability),
-                toggle("Music", CompactF3PlusConfig.showMusicTrack));
+        tab.row(toggle("Play Time", HudOptions.showSession), toggle("Ping", HudOptions.showPing));
+        tab.row(toggle("Durability", HudOptions.showDurability),
+                toggle("Music", HudOptions.showMusicTrack));
         return tab;
     }
 
     private SettingsTab displayTab() {
         SettingsTab tab = new SettingsTab("Display");
         tab.section("Behavior");
-        CycleButton<Boolean> replaceF3 = toggle("Replace F3", CompactF3PlusConfig.replaceF3);
-        tab.row(replaceF3, requires(toggle("Gizmo", CompactF3PlusConfig.showGizmo), replaceF3));
-        tab.row(toggle("Start Enabled", CompactF3PlusConfig.enabledByDefault), null);
+        CycleButton<Boolean> replaceF3 = toggle("Replace F3", HudOptions.replaceF3);
+        tab.row(replaceF3, requires(toggle("Gizmo", HudOptions.showGizmo), replaceF3));
+        tab.row(toggle("Start Enabled", HudOptions.enabledByDefault), null);
         tab.section("Style");
-        tab.row(toggle("Colors", CompactF3PlusConfig.colorIndicators),
-                toggle("Text Shadow", CompactF3PlusConfig.textShadow));
-        tab.wide(slider("Background Opacity", CompactF3PlusConfig.backgroundOpacity, 0, 100, "%", ROW_WIDTH));
+        tab.row(toggle("Colors", HudOptions.colorIndicators),
+                toggle("Text Shadow", HudOptions.textShadow));
+        tab.wide(slider("Background Opacity", HudOptions.backgroundOpacity, 0, 100, "%", ROW_WIDTH));
         tab.section("Position");
         tab.wide(anchorButton());
-        tab.row(slider("Offset X", CompactF3PlusConfig.hudOffsetX, 0, CompactF3PlusConfig.MAX_HUD_OFFSET, " px",
+        tab.row(slider("Offset X", HudOptions.hudOffsetX, 0, HudOptions.MAX_HUD_OFFSET, " px",
                         COLUMN_WIDTH),
-                slider("Offset Y", CompactF3PlusConfig.hudOffsetY, 0, CompactF3PlusConfig.MAX_HUD_OFFSET, " px",
+                slider("Offset Y", HudOptions.hudOffsetY, 0, HudOptions.MAX_HUD_OFFSET, " px",
                         COLUMN_WIDTH));
         return tab;
     }
 
     // ---- Widgets ----
 
-    private CycleButton<Boolean> toggle(String label, ModConfigSpec.BooleanValue value) {
+    private CycleButton<Boolean> toggle(String label, BoolOption value) {
         Tooltip tooltip = tooltipFor(value);
         return CycleButton.booleanBuilder(ON, OFF)
                 .withInitialValue(value.get())
                 .withTooltip(v -> tooltip)
                 .create(0, 0, COLUMN_WIDTH, BUTTON_HEIGHT, Component.literal(label), (btn, v) -> {
                     value.set(v);
-                    CompactF3PlusConfig.SPEC.save();
+                    HudOptions.save();
                     refreshDependencies();
                 });
     }
 
-    // The config comment, joined onto one paragraph; Tooltip wraps it to width.
-    private static Tooltip tooltipFor(ModConfigSpec.ConfigValue<?> value) {
-        String comment = value.getSpec().getComment();
-        if (comment == null || comment.isBlank())
-            return null;
-        return Tooltip.create(Component.literal(comment.replace('\n', ' ')));
+    // The config comment as one paragraph; Tooltip wraps it to width.
+    private static Tooltip tooltipFor(BoolOption option) {
+        String description = option.description();
+        return description.isBlank() ? null : Tooltip.create(Component.literal(description));
     }
 
     // The config value is called `setting` because the slider's own position field is
     // already named `value` inside the anonymous class.
-    private AbstractSliderButton slider(String label, ModConfigSpec.IntValue setting, int min, int max,
+    private AbstractSliderButton slider(String label, IntOption setting, int min, int max,
             String suffix, int sliderWidth) {
         return new AbstractSliderButton(0, 0, sliderWidth, BUTTON_HEIGHT,
                 sliderText(label, setting.get(), suffix), (double) (setting.get() - min) / (max - min)) {
@@ -218,7 +218,7 @@ public class CompactF3PlusConfigScreen extends Screen {
             @Override
             public void onRelease(double mouseX, double mouseY) {
                 super.onRelease(mouseX, mouseY);
-                CompactF3PlusConfig.SPEC.save();
+                HudOptions.save();
             }
         };
     }
@@ -230,10 +230,10 @@ public class CompactF3PlusConfigScreen extends Screen {
     private CycleButton<Integer> anchorButton() {
         return CycleButton.<Integer>builder(i -> Component.literal(ANCHOR_NAMES[i]))
                 .withValues(ANCHOR_VALUES)
-                .withInitialValue(CompactF3PlusConfig.hudAnchor.get())
+                .withInitialValue(HudOptions.hudAnchor.get())
                 .create(0, 0, ROW_WIDTH, BUTTON_HEIGHT, Component.literal("Anchor"), (btn, v) -> {
-                    CompactF3PlusConfig.hudAnchor.set(v);
-                    CompactF3PlusConfig.SPEC.save();
+                    HudOptions.hudAnchor.set(v);
+                    HudOptions.save();
                 });
     }
 
@@ -252,7 +252,7 @@ public class CompactF3PlusConfigScreen extends Screen {
     private void confirmReset() {
         minecraft.setScreen(new ConfirmScreen(confirmed -> {
             if (confirmed)
-                CompactF3PlusConfig.resetToDefaults();
+                HudOptions.resetToDefaults();
             // Re-initialising rebuilds every widget from the (possibly reset) values.
             minecraft.setScreen(this);
         }, Component.literal("Reset Compact F3 Plus settings?"),
@@ -281,7 +281,7 @@ public class CompactF3PlusConfigScreen extends Screen {
     @Override
     public void removed() {
         lastTabIndex = tabNavigationBar == null ? 0 : currentTabIndex();
-        CompactF3PlusConfig.SPEC.save();
+        HudOptions.save();
     }
 
     private int currentTabIndex() {

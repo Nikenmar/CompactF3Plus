@@ -1,0 +1,107 @@
+package net.nikenmar.compactf3plus.hud;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The lines of one frame, as coloured text segments. Lines and segments are pooled and
+ * reused across frames, so building the HUD allocates nothing beyond the strings
+ * themselves.
+ */
+public final class HudLines {
+    public static final int WHITE = 0xFFFFFF;
+    public static final int GREEN = 0x55FF55;
+    public static final int YELLOW = 0xFFFF55;
+    public static final int RED = 0xFF5555;
+    public static final int GREY = 0xAAAAAA;
+
+    private final List<Line> lines = new ArrayList<>();
+    private int count = 0;
+
+    void clear() {
+        count = 0;
+    }
+
+    public Line next() {
+        Line line;
+        if (count < lines.size()) {
+            line = lines.get(count);
+            line.clear();
+        } else {
+            line = new Line();
+            lines.add(line);
+        }
+        count++;
+        return line;
+    }
+
+    /** Takes back the last {@link #next()} if nothing was written into it. */
+    public void dropLastIfEmpty() {
+        if (count > 0 && lines.get(count - 1).isEmpty())
+            count--;
+    }
+
+    /** Shorthand for a single white segment. */
+    public void add(String text) {
+        next().add(text);
+    }
+
+    int size() {
+        return count;
+    }
+
+    Line get(int index) {
+        return lines.get(index);
+    }
+
+    public static final class Line {
+        private final List<Segment> segments = new ArrayList<>();
+        private int count = 0;
+
+        void clear() {
+            count = 0;
+        }
+
+        public Line add(String text, int color) {
+            if (count < segments.size()) {
+                segments.get(count).set(text, color);
+            } else {
+                segments.add(new Segment(text, color));
+            }
+            count++;
+            return this;
+        }
+
+        public Line add(String text) {
+            return add(text, WHITE);
+        }
+
+        public boolean isEmpty() {
+            return count == 0;
+        }
+
+        int size() {
+            return count;
+        }
+
+        Segment get(int index) {
+            return segments.get(index);
+        }
+    }
+
+    static final class Segment {
+        String text;
+        int color;
+        // Measured once by the painter and reused for drawing.
+        int width;
+
+        Segment(String text, int color) {
+            set(text, color);
+        }
+
+        void set(String text, int color) {
+            this.text = text;
+            this.color = color;
+        }
+    }
+}

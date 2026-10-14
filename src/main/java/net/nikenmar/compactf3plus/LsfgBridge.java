@@ -12,7 +12,7 @@ import java.lang.reflect.Method;
  * "not installed or a version we do not understand" and never retried, which keeps a broken
  * install from paying for reflection on every frame.
  */
-final class LsfgBridge {
+public final class LsfgBridge {
     private static boolean searched;
     private static Method shownPerSecond;
     private static Method isGenerating;
@@ -25,7 +25,7 @@ final class LsfgBridge {
      * @param generating      whether the interpolation is producing frames beyond the
      *                        ones the game drew
      */
-    record Reading(int framesPerSecond, boolean generating) {
+    public record Reading(int framesPerSecond, boolean generating) {
     }
 
     /**
@@ -35,7 +35,7 @@ final class LsfgBridge {
      * every frame: a mid-session version swap is not a thing that happens, and a method
      * that fails once will fail forever.
      */
-    static Reading read() {
+    public static Reading read() {
         if (!searched) {
             searched = true;
             try {
