@@ -1,71 +1,29 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version "${moddevgradle_version}"
+    id 'net.neoforged.moddev'
 }
 
-// Empty source set for the clientRelease run: Minecraft and NeoForge on the classpath,
-// none of this module's own classes.
-sourceSets {
-    releaseRun
-}
-
-configurations {
-    commonJava {
-        canBeResolved = true
-        canBeConsumed = false
-    }
-    commonResources {
-        canBeResolved = true
-        canBeConsumed = false
-    }
-}
+// The compat layers of every supported version go into the jar; only the one matching the
+// running game is ever loaded.
+def compatLines = ['26.1', '26.2', '26.3']
 
 dependencies {
-    compileOnly project(':common')
-    commonJava project(path: ':common', configuration: 'commonJava')
-    commonResources project(path: ':common', configuration: 'commonResources')
-}
-
-tasks.named('compileJava', JavaCompile) {
-    dependsOn configurations.commonJava
-    source configurations.commonJava
-}
-
-tasks.named('processResources', ProcessResources) {
-    dependsOn configurations.commonResources
-    from configurations.commonResources
-}
-
-tasks.named('sourcesJar', Jar) {
-    dependsOn configurations.commonJava, configurations.commonResources
-    from configurations.commonJava
-    from configurations.commonResources
+    // Shared code, compiled once against plain Minecraft and packed into the jar as is.
+    implementation project(':common')
+    // Development runs on minecraft_version, so they need its compat layer.
+    runtimeOnly project(":compat-${minecraft_version.tokenize('.').take(2).join('.')}")
 }
 
 neoForge {
     version = neoforge_version
-    parchment {
-        minecraftVersion = parchment_minecraft_version
-        mappingsVersion = parchment_mappings_version
-    }
 
     runs {
         client {
             client()
-            gameDirectory = project.file('run')
+            // Not 'run': that folder holds the 1.21.1 test worlds, which 26.x would upgrade.
+            gameDirectory = project.file('run-26')
             // Dev convenience: ./gradlew :neoforge:runClient -PquickPlay="New World" loads
             // straight into that save instead of stopping at the title screen.
-            if (project.hasProperty('quickPlay')) {
-                programArguments.addAll '--quickPlaySingleplayer', project.property('quickPlay').toString()
-            }
-        }
-        // Release check: runs the release jar from run-release/mods with none of this
-        // module's own classes on the classpath, the way a player's game loads it.
-        clientRelease {
-            client()
-            gameDirectory = project.file('run-release')
-            sourceSet = sourceSets.releaseRun
-            loadedMods = []
             if (project.hasProperty('quickPlay')) {
                 programArguments.addAll '--quickPlaySingleplayer', project.property('quickPlay').toString()
             }
@@ -75,11 +33,11 @@ neoForge {
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
+            sourceSet project(':common').sourceSets.main
+            sourceSet project(":compat-${minecraft_version.tokenize('.').take(2).join('.')}").sourceSets.main
         }
     }
 }
-
-neoForge.addModdingDependenciesTo sourceSets.releaseRun
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     inputs.properties modProperties
@@ -91,13 +49,7 @@ sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 
 tasks.named('jar', Jar) {
-    archiveFileName = "${mod_id}-${mod_version}-neoforge-${minecraft_version}.jar"
-}
-
-def prepareReleaseRun = tasks.register('prepareReleaseRun', Sync) {
-    from tasks.named('jar')
-    into 'run-release/mods'
-}
-tasks.matching { it.name == 'runClientRelease' }.configureEach {
-    dependsOn prepareReleaseRun
+    archiveFileName = "${mod_id}-${mod_version}-neoforge-${minecraft_line}.jar"
+    from project(':common').sourceSets.main.output
+    compatLines.each { line -> from project(":compat-${line}").sourceSets.main.output }
 }

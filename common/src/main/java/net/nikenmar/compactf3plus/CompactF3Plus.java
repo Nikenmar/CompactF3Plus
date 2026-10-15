@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.Connection;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.resources.Identifier;
 
 /**
  * The loader-agnostic core every platform entry point forwards to. Platforms own only
@@ -13,23 +13,27 @@ import org.lwjgl.glfw.GLFW;
 public final class CompactF3Plus {
     public static final String MOD_ID = "compactf3plus";
 
-    public static final KeyMapping TOGGLE_HUD = new KeyMapping(
-            "key.compactf3plus.toggleHud",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_F8,
-            "key.categories.compactf3plus");
+    /** Id of the key category; each platform registers the category its own way. */
+    public static final Identifier KEY_CATEGORY_ID = Identifier.fromNamespaceAndPath(MOD_ID, "main");
 
+    private static KeyMapping toggleHud;
     private static long sessionStartMillis = System.currentTimeMillis();
-    private static Platform platform;
 
-    /** Called once from the platform entry point while the game starts. */
-    public static void init(Platform platform) {
-        CompactF3Plus.platform = platform;
+    /**
+     * Called once from the platform entry point while the game starts, with the key
+     * category the platform registered under {@link #KEY_CATEGORY_ID}.
+     */
+    public static void init(KeyMapping.Category keyCategory) {
         sessionStartMillis = System.currentTimeMillis();
+        // F8 by name, not by InputConstants.KEY_F8: the constant would be inlined at compile
+        // time, and 26.3 renumbered the keys (SDL) while 26.1 and 26.2 use GLFW's numbers.
+        toggleHud = new KeyMapping("key.compactf3plus.toggleHud",
+                InputConstants.getKey("key.keyboard.f8").getValue(), keyCategory);
     }
 
-    public static Platform platform() {
-        return platform;
+    /** The toggle key (F8 by default), for the platform to register. */
+    public static KeyMapping toggleHudKey() {
+        return toggleHud;
     }
 
     /** The "Session" line counts from game start. */
@@ -42,25 +46,14 @@ public final class CompactF3Plus {
      * hook, so a press is handled even on frames where the HUD pass does not run (F1).
      */
     public static void onClientTick() {
-        while (TOGGLE_HUD.consumeClick())
+        while (toggleHud.consumeClick())
             F3Takeover.toggleFromKey();
     }
 
-    /** Before any HUD layer, every frame. */
+    /** Before the HUD, every frame. */
     public static void onHudPre(Minecraft mc) {
         FrameStats.onFrame(mc);
         F3Takeover.onHudPre(mc);
-    }
-
-    /**
-     * Raw key events, after vanilla handled them. Only F3+1/2/3 matter: those chart
-     * combos force the debug flag on, and must not read as an F3 press.
-     */
-    public static void onKeyInput(int key, int action) {
-        if (action == GLFW.GLFW_RELEASE || key < GLFW.GLFW_KEY_1 || key > GLFW.GLFW_KEY_3)
-            return;
-        if (InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_F3))
-            F3Takeover.onChartKey();
     }
 
     public static void onLogin(Connection connection) {

@@ -1,22 +1,21 @@
 package net.nikenmar.compactf3plus.hud;
 
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.nikenmar.compactf3plus.CompactF3Plus;
+import net.nikenmar.compactf3plus.compat.Compat;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -70,7 +69,7 @@ final class DroppedItemScanner {
         return allItems;
     }
 
-    static void scan(Minecraft mc, LocalPlayer player, boolean withTotal) {
+    static void scan(Minecraft mc, LocalPlayer player, boolean withTotal, float partialTick) {
         long now = System.currentTimeMillis();
         if (now - lastScan < SCAN_INTERVAL_MS)
             return;
@@ -81,13 +80,14 @@ final class DroppedItemScanner {
         int clientItems = 0;
 
         ClientLevel level = mc.level;
-        Frustum frustum = CompactF3Plus.platform().frustum(mc);
+        // The camera, not the player's eyes, so third-person view counts what is on screen.
+        // Its culling frustum is the one the level was last rendered with (or the one
+        // frozen for debugging, as vanilla culls with that one too).
+        Camera camera = Compat.get().mainCamera(mc);
+        Frustum frustum = camera.getCullFrustum();
         if (level == null || frustum == null)
             return;
-
-        // The camera, not the player's eyes, so third-person view counts what is on screen.
-        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
-        EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
+        Vec3 eye = camera.position();
         for (Entity entity : level.entitiesForRendering()) {
             if (!(entity instanceof ItemEntity item) || item.isRemoved())
                 continue;
@@ -95,7 +95,7 @@ final class DroppedItemScanner {
             clientItems += item.getItem().getCount();
             // Vanilla's own render check (distance + inflated frustum), then a strict
             // frustum test so items just past the screen edge stay out.
-            if (!dispatcher.shouldRender(item, frustum, eye.x, eye.y, eye.z)
+            if (!Compat.get().shouldRender(mc, item, frustum, eye.x, eye.y, eye.z, partialTick)
                     || !frustum.isVisible(item.getBoundingBox()))
                 continue;
             // VISUAL shapes let the ray through glass and other see-through blocks; fluids
@@ -142,9 +142,9 @@ final class DroppedItemScanner {
                 int radius = server.getPlayerList().getViewDistance();
                 int countedStacks = 0;
                 int countedItems = 0;
-                for (ItemEntity item : level.getEntities(EntityType.ITEM, item -> !item.isRemoved())) {
+                for (ItemEntity item : level.getEntities(Compat.get().itemEntityType(), item -> !item.isRemoved())) {
                     ChunkPos pos = item.chunkPosition();
-                    if (Math.abs(pos.x - center.x) > radius || Math.abs(pos.z - center.z) > radius)
+                    if (Math.abs(pos.x() - center.x()) > radius || Math.abs(pos.z() - center.z()) > radius)
                         continue;
                     countedStacks++;
                     countedItems += item.getItem().getCount();

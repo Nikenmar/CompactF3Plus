@@ -1,0 +1,18 @@
+plugins {
+    id 'java'
+}
+
+// Build-time checks that one jar runs on every supported Minecraft version.
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation gradleApi()
+    implementation 'org.ow2.asm:asm:9.8'
+    implementation 'org.ow2.asm:asm-tree:9.8'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}

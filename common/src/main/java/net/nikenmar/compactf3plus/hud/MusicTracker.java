@@ -43,7 +43,7 @@ public final class MusicTracker {
                     title = refined;
                 resolved = true;
             } else if (title.equals("Unknown")) {
-                title = format(current.getLocation().getPath());
+                title = format(current.getIdentifier().getPath());
             }
         } catch (RuntimeException ignored) {
             // A sound that does not resolve keeps its last title.

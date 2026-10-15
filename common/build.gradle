@@ -1,42 +1,19 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version "${moddevgradle_version}"
+    id 'net.fabricmc.fabric-loom'
 }
 
-// Vanilla Minecraft with Mojang names and no loader code: whatever compiles here runs on
-// NeoForge as-is (it uses Mojang names at runtime) and is remapped for Fabric.
-neoForge {
-    neoFormVersion = neoform_version
-    parchment {
-        minecraftVersion = parchment_minecraft_version
-        mappingsVersion = parchment_mappings_version
-    }
+// Plain Minecraft with Mojang's own names (26.x ships unobfuscated) and no loader code.
+// The classes compiled here go unchanged into both loader jars, so a loader-only method
+// cannot slip in unnoticed and break the other loader.
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    // The mixins live here, shared by both loaders; each loader brings Mixin at run time.
+    compileOnly 'net.fabricmc:sponge-mixin:0.17.4+mixin.0.8.7'
 }
 
-// Loader modules compile these sources and resources into their own jars, so each loader
-// runs the shared code from its own classpath in development.
-configurations {
-    commonJava {
-        canBeResolved = false
-        canBeConsumed = true
-    }
-    commonResources {
-        canBeResolved = false
-        canBeConsumed = true
-    }
-}
-
-artifacts {
-    commonJava sourceSets.main.java.sourceDirectories.singleFile
-    commonResources sourceSets.main.resources.sourceDirectories.singleFile
-}
-
-// Unit tests for the pure logic (name cleaning, frame statistics, the TPS estimate).
-// They run with ./gradlew build; nothing here goes into the mod jars.
-repositories {
-    mavenCentral()
-}
-
+// Unit tests for the pure logic (name cleaning, frame statistics, the TPS estimate, line
+// order). They run with ./gradlew build; nothing here goes into the mod jars.
 dependencies {
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'

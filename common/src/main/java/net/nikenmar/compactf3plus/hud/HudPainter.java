@@ -2,27 +2,21 @@ package net.nikenmar.compactf3plus.hud;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.nikenmar.compactf3plus.config.HudOptions;
 
 /**
  * Draws the built lines as a box anchored to the configured screen corner. Runs every
  * frame, so it only positions and draws: the widths were measured when the lines were built.
  * <p>
- * Everything goes out in one batch. Outside drawManaged, every fill and drawString in
- * 1.21.1 ends the batch on its own, one draw call per text segment, and those calls were
- * most of the HUD's cost. Vanilla's F3 screen batches its lines the same way.
+ * 26.x GUI drawing only records render state; the game batches it afterwards, so there is
+ * no per-call flush to avoid as there was on 1.21.1.
  */
 final class HudPainter {
     private static final int LINE_HEIGHT = 10;
     private static final int PADDING = 4;
 
-    @SuppressWarnings("deprecation") // drawManaged is deprecated in 1.21.1, yet vanilla F3 uses it
-    static void paint(Minecraft mc, GuiGraphics graphics, HudLines lines) {
-        graphics.drawManaged(() -> draw(mc, graphics, lines));
-    }
-
-    private static void draw(Minecraft mc, GuiGraphics graphics, HudLines lines) {
+    static void paint(Minecraft mc, GuiGraphicsExtractor graphics, HudLines lines) {
         Font font = mc.font;
         int maxWidth = lines.maxWidth();
 
@@ -51,7 +45,7 @@ final class HudPainter {
             int x = boxX + PADDING;
             for (int j = 0; j < line.size(); j++) {
                 HudLines.Segment segment = line.get(j);
-                graphics.drawString(font, segment.text, x, y, segment.color, shadow);
+                graphics.text(font, segment.text, x, y, segment.color, shadow);
                 x += segment.width;
             }
             y += LINE_HEIGHT;

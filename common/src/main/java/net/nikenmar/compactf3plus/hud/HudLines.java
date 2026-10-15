@@ -10,11 +10,12 @@ import java.util.List;
  * across rebuilds, so building the HUD allocates nothing beyond the strings themselves.
  */
 public final class HudLines {
-    public static final int WHITE = 0xFFFFFF;
-    public static final int GREEN = 0x55FF55;
-    public static final int YELLOW = 0xFFFF55;
-    public static final int RED = 0xFF5555;
-    public static final int GREY = 0xAAAAAA;
+    // ARGB with a full alpha byte: 26.x silently skips text whose alpha is 0.
+    public static final int WHITE = 0xFFFFFFFF;
+    public static final int GREEN = 0xFF55FF55;
+    public static final int YELLOW = 0xFFFFFF55;
+    public static final int RED = 0xFFFF5555;
+    public static final int GREY = 0xFFAAAAAA;
 
     private final List<Line> lines = new ArrayList<>();
     private int count = 0;

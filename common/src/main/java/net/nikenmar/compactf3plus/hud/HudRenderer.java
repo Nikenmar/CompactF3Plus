@@ -2,8 +2,9 @@ package net.nikenmar.compactf3plus.hud;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.nikenmar.compactf3plus.F3Takeover;
+import net.nikenmar.compactf3plus.compat.Compat;
 import net.nikenmar.compactf3plus.config.HudOptions;
 
 /**
@@ -20,9 +21,9 @@ public final class HudRenderer {
     private static long lastBuildNanos;
     private static boolean built;
 
-    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.options.hideGui)
+        if (mc.player == null || mc.level == null || Compat.get().isHudHidden(mc))
             return;
         if (!F3Takeover.shouldDrawHud(mc))
             return;

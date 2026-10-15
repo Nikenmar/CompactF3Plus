@@ -1,8 +1,8 @@
 package net.nikenmar.compactf3plus.hud;
 
-import net.minecraft.Util;
 import net.minecraft.locale.Language;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -16,22 +16,22 @@ import java.util.Map;
  * Names are looked up once per id and kept until the language changes.
  */
 final class DisplayNames {
-    private static final Map<ResourceLocation, String> BIOMES = new HashMap<>();
-    private static final Map<ResourceLocation, String> DIMENSIONS = new HashMap<>();
+    private static final Map<Identifier, String> BIOMES = new HashMap<>();
+    private static final Map<Identifier, String> DIMENSIONS = new HashMap<>();
     // Switching the language (or reloading resources) installs a new Language instance.
     private static Language cachedFor;
 
-    static String biome(ResourceLocation id) {
+    static String biome(Identifier id) {
         return lookup(BIOMES, "biome", id);
     }
 
     // Vanilla has no translations for its dimensions; mods sometimes add
     // "dimension.<namespace>.<path>", and otherwise the id is title-cased.
-    static String dimension(ResourceLocation id) {
+    static String dimension(Identifier id) {
         return lookup(DIMENSIONS, "dimension", id);
     }
 
-    private static String lookup(Map<ResourceLocation, String> cache, String kind, ResourceLocation id) {
+    private static String lookup(Map<Identifier, String> cache, String kind, Identifier id) {
         Language language = Language.getInstance();
         if (language != cachedFor) {
             BIOMES.clear();

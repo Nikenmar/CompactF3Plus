@@ -35,7 +35,7 @@ final class LocalDifficulty {
         if (level == null)
             return null;
 
-        long chunkKey = ChunkPos.asLong(pos);
+        long chunkKey = ChunkPos.pack(pos);
         if (chunk == null || level != cachedLevel || chunkKey != cachedChunk) {
             cachedLevel = level;
             cachedChunk = chunkKey;
@@ -46,8 +46,10 @@ final class LocalDifficulty {
         LevelChunk loaded = chunk.getNow(null);
         if (loaded == null)
             return null;
-        return new DifficultyInstance(level.getDifficulty(), level.getDayTime(), loaded.getInhabitedTime(),
-                level.getMoonBrightness());
+        // The same inputs vanilla's F3 entry uses on 26.x: the overworld clock and the moon
+        // brightness at the position.
+        return new DifficultyInstance(level.getDifficulty(), level.getOverworldClockTime(), loaded.getInhabitedTime(),
+                level.getMoonBrightness(pos));
     }
 
     private LocalDifficulty() {

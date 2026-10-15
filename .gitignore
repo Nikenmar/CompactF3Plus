@@ -24,6 +24,7 @@ run
 runs
 run-data
 run-release
+run-26
 
 repo
 
@@ -31,3 +32,6 @@ repo
 CLAUDE.md
 /release
 /jdk-17
+
+# Per-version check projects: build output and test game folders.
+verify/

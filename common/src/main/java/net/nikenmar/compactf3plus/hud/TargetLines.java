@@ -9,7 +9,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.nikenmar.compactf3plus.config.HudOptions;
 
-import java.util.Map;
+import java.util.Iterator;
 
 /** What the crosshair points at: crop growth, block, fluid and entity. */
 final class TargetLines {
@@ -49,14 +49,15 @@ final class TargetLines {
         if (!HudOptions.showTargetBlock.get() || state == null)
             return;
         HudLines.Line line = f.lines.next().add("Block: " + BuiltInRegistries.BLOCK.getKey(state.getBlock()));
-        if (HudOptions.showTargetProperties.get() && !state.getValues().isEmpty()) {
+        if (HudOptions.showTargetProperties.get() && !state.getProperties().isEmpty()) {
             StringBuilder props = new StringBuilder(" [");
             boolean first = true;
-            for (Map.Entry<Property<?>, Comparable<?>> entry : state.getValues().entrySet()) {
+            for (Iterator<Property.Value<?>> values = state.getValues().iterator(); values.hasNext(); ) {
+                Property.Value<?> value = values.next();
                 if (!first)
                     props.append(", ");
                 first = false;
-                props.append(entry.getKey().getName()).append('=').append(valueName(entry.getKey(), entry.getValue()));
+                props.append(value.property().getName()).append('=').append(value.valueName());
             }
             line.add(props.append(']').toString(), HudLines.GREY);
         }
@@ -78,12 +79,6 @@ final class TargetLines {
     static void entity(HudFrame f) {
         if (HudOptions.showTargetEntity.get() && f.mc.crosshairPickEntity != null)
             f.lines.add("Entity: " + BuiltInRegistries.ENTITY_TYPE.getKey(f.mc.crosshairPickEntity.getType()));
-    }
-
-    // Renders "name=value" for any property without knowing its value type.
-    @SuppressWarnings({ "unchecked", "rawtypes" })
-    private static String valueName(Property<?> property, Comparable<?> value) {
-        return ((Property) property).getName((Comparable) value);
     }
 
     private TargetLines() {

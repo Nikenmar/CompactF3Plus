@@ -20,7 +20,7 @@ final class SlimeChunks {
     static Boolean isSlimeChunk(IntegratedServer server, int chunkX, int chunkZ) {
         if (server == null)
             return null;
-        long seed = server.getWorldData().worldGenOptions().seed();
+        long seed = server.overworld().getSeed();
         if (seed != cachedSeed || chunkX != cachedX || chunkZ != cachedZ) {
             cachedSeed = seed;
             cachedX = chunkX;

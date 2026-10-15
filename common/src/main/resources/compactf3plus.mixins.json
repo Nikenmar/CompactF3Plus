@@ -1,13 +1,11 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "net.nikenmar.compactf3plus.fabric.mixin",
+  "package": "net.nikenmar.compactf3plus.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
     "ConnectionAccessor",
-    "DebugScreenOverlayMixin",
-    "GuiMixin",
-    "LevelRendererAccessor",
+    "DebugScreenEntryListMixin",
     "SoundManagerMixin"
   ],
   "injectors": {

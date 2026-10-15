@@ -7,6 +7,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
+import net.nikenmar.compactf3plus.compat.Compat;
 import net.nikenmar.compactf3plus.config.HudOptions;
 
 import java.util.regex.Matcher;
@@ -70,7 +71,7 @@ final class WorldLines {
     static void entities(HudFrame f) {
         if (!HudOptions.showEntities.get())
             return;
-        String counts = entityCounts(f.mc.levelRenderer.getEntityStatistics());
+        String counts = entityCounts(Compat.get().entityStatistics(f.mc));
         f.lines.add("Entities: " + (counts != null ? counts : String.valueOf(f.level.getEntityCount())));
     }
 
@@ -89,7 +90,7 @@ final class WorldLines {
         if (!HudOptions.showDroppedItems.get())
             return;
         boolean all = HudOptions.showAllDroppedItems.get();
-        DroppedItemScanner.scan(f.mc, f.player, all);
+        DroppedItemScanner.scan(f.mc, f.player, all, f.partialTick);
         int stacks = DroppedItemScanner.stacks();
         if (!all) {
             f.lines.add("Dropped Items: " + DroppedItemScanner.items() + " (" + stacks
@@ -106,7 +107,8 @@ final class WorldLines {
         boolean day = HudOptions.showDay.get();
         if (!time && !day)
             return;
-        long totalTicks = f.level.getDayTime();
+        // The overworld clock, as vanilla's Day # entry reads it on 26.x.
+        long totalTicks = f.level.getOverworldClockTime();
         StringBuilder line = new StringBuilder();
         if (time) {
             long ticks = totalTicks % 24000;
@@ -142,7 +144,7 @@ final class WorldLines {
             int combined = f.level.isThundering()
                     ? f.level.getMaxLocalRawBrightness(pos, 10)
                     : f.level.getMaxLocalRawBrightness(pos);
-            mobsCanSpawn = combined <= f.level.dimensionType().monsterSpawnLightTest().getMaxValue();
+            mobsCanSpawn = combined <= f.level.dimensionType().monsterSpawnLightTest().maxInclusive();
         }
         f.lines.next()
                 .add("Light: ")
@@ -154,12 +156,12 @@ final class WorldLines {
         if (!HudOptions.showBiome.get())
             return;
         ResourceKey<Biome> biome = f.level.getBiome(f.player.blockPosition()).unwrapKey().orElse(null);
-        f.lines.add("Biome: " + (biome != null ? DisplayNames.biome(biome.location()) : "Unknown"));
+        f.lines.add("Biome: " + (biome != null ? DisplayNames.biome(biome.identifier()) : "Unknown"));
     }
 
     static void dimension(HudFrame f) {
         if (HudOptions.showDimension.get())
-            f.lines.add("Dimension: " + DisplayNames.dimension(f.level.dimension().location()));
+            f.lines.add("Dimension: " + DisplayNames.dimension(f.level.dimension().identifier()));
     }
 
     private WorldLines() {

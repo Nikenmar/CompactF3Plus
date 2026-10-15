@@ -1,46 +1,36 @@
 plugins {
     id 'java-library'
-    id 'fabric-loom' version "${loom_version}"
+    id 'net.fabricmc.fabric-loom'
 }
 
 repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
 
-configurations {
-    commonJava {
-        canBeResolved = true
-        canBeConsumed = false
-    }
-    commonResources {
-        canBeResolved = true
-        canBeConsumed = false
-    }
-}
-
 dependencies {
+    // 26.x ships with Mojang's names and Fabric runs on them, so nothing is remapped.
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    // Mojang names in development, so common's sources compile here unchanged; remapJar
-    // turns the result into intermediary names for the Fabric runtime.
-    mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     // Optional: only gives the mod a config button in Mod Menu when Mod Menu is installed.
-    modCompileOnly "com.terraformersmc:modmenu:${modmenu_version}"
-    modLocalRuntime "com.terraformersmc:modmenu:${modmenu_version}"
+    compileOnly "com.terraformersmc:modmenu:${modmenu_version}"
+    localRuntime "com.terraformersmc:modmenu:${modmenu_version}"
 
-    compileOnly project(':common')
-    commonJava project(path: ':common', configuration: 'commonJava')
-    commonResources project(path: ':common', configuration: 'commonResources')
+    // Shared code, compiled once against plain Minecraft and packed into the jar as is.
+    implementation project(':common')
+    // Development runs on minecraft_version, so they need its compat layer.
+    runtimeOnly project(":compat-${minecraft_version.tokenize('.').take(2).join('.')}")
 }
+
+// The compat layers of every supported version go into the jar; only the one matching the
+// running game is ever loaded.
+def compatLines = ['26.1', '26.2', '26.3']
 
 loom {
-    mixin {
-        defaultRefmapName = "${mod_id}.refmap.json"
-    }
     runs {
         client {
-            runDir 'run'
+            // Not 'run': that folder holds the 1.21.1 test worlds, which 26.x would upgrade.
+            runDir 'run-26'
             if (project.hasProperty('quickPlay')) {
                 programArgs '--quickPlaySingleplayer', project.property('quickPlay').toString()
             }
@@ -49,49 +39,15 @@ loom {
     }
 }
 
-tasks.named('compileJava', JavaCompile) {
-    dependsOn configurations.commonJava
-    source configurations.commonJava
-}
-
 tasks.named('processResources', ProcessResources) {
-    dependsOn configurations.commonResources
-    from configurations.commonResources
     inputs.properties modProperties
     filesMatching('fabric.mod.json') {
         expand modProperties
     }
 }
 
-tasks.named('sourcesJar', Jar) {
-    dependsOn configurations.commonJava, configurations.commonResources
-    from configurations.commonJava
-    from configurations.commonResources
-}
-
-tasks.named('remapJar') {
-    archiveFileName = "${mod_id}-${mod_version}-fabric-${minecraft_version}.jar"
-}
-
-// Release check: Loom's production run (intermediary names, mods loaded from jars, no dev
-// classes) with the release jar plus the published Fabric API and Mod Menu jars.
-configurations {
-    releaseRunMods {
-        canBeResolved = true
-        canBeConsumed = false
-        transitive = false
-    }
-}
-
-dependencies {
-    releaseRunMods "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
-    releaseRunMods "com.terraformersmc:modmenu:${modmenu_version}"
-}
-
-tasks.register('runClientRelease', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-    mods.setFrom tasks.named('remapJar'), configurations.releaseRunMods
-    runDir = project.file('run-release')
-    if (project.hasProperty('quickPlay')) {
-        programArgs.addAll '--quickPlaySingleplayer', project.property('quickPlay').toString()
-    }
+tasks.named('jar', Jar) {
+    archiveFileName = "${mod_id}-${mod_version}-fabric-${minecraft_line}.jar"
+    from project(':common').sourceSets.main.output
+    compatLines.each { line -> from project(":compat-${line}").sourceSets.main.output }
 }

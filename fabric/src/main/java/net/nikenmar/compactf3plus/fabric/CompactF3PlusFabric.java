@@ -1,51 +1,36 @@
 package net.nikenmar.compactf3plus.fabric;
 
-import io.netty.channel.Channel;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.network.Connection;
+import net.minecraft.resources.Identifier;
 import net.nikenmar.compactf3plus.CompactF3Plus;
-import net.nikenmar.compactf3plus.Platform;
-import net.nikenmar.compactf3plus.fabric.mixin.ConnectionAccessor;
-import net.nikenmar.compactf3plus.fabric.mixin.LevelRendererAccessor;
 import net.nikenmar.compactf3plus.hud.HudRenderer;
 
 /**
  * Fabric entry point. Fabric API covers ticks, key registration, joining a server and the
- * post-HUD draw; the hooks it has no event for (before the HUD, around the crosshair, the
- * vanilla debug screen, sounds, the F3 chart toggles) are mixins.
+ * HUD pass; F3, the gizmo, sounds and the network channel go through the shared mixins,
+ * the same ones NeoForge applies.
  */
 public final class CompactF3PlusFabric implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // Vanilla keeps both private; accessor mixins reach them.
-        CompactF3Plus.init(new Platform() {
-            @Override
-            public Channel channel(Connection connection) {
-                return ((ConnectionAccessor) connection).compactf3plus$channel();
-            }
-
-            // Same choice NeoForge's patched getFrustum() makes: the frustum
-            // captured for debugging if there is one, else the live culling frustum.
-            @Override
-            public Frustum frustum(Minecraft mc) {
-                LevelRendererAccessor renderer = (LevelRendererAccessor) mc.levelRenderer;
-                Frustum captured = renderer.compactf3plus$capturedFrustum();
-                return captured != null ? captured : renderer.compactf3plus$cullingFrustum();
-            }
-        });
+        CompactF3Plus.init(KeyMapping.Category.register(CompactF3Plus.KEY_CATEGORY_ID));
         FabricConfig.load(FabricLoader.getInstance().getConfigDir().resolve(CompactF3Plus.MOD_ID + ".json"));
 
-        KeyBindingHelper.registerKeyBinding(CompactF3Plus.TOGGLE_HUD);
+        KeyMappingHelper.registerKeyMapping(CompactF3Plus.toggleHudKey());
         ClientTickEvents.END_CLIENT_TICK.register(client -> CompactF3Plus.onClientTick());
-        HudRenderCallback.EVENT.register(HudRenderer::render);
+        // First and last HUD element: before vanilla's layers and on top of them.
+        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath(CompactF3Plus.MOD_ID, "before_hud"),
+                (graphics, deltaTracker) -> CompactF3Plus.onHudPre(Minecraft.getInstance()));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(CompactF3Plus.MOD_ID, "hud"),
+                HudRenderer::render);
         ClientPlayConnectionEvents.JOIN.register(
                 (handler, sender, client) -> CompactF3Plus.onLogin(handler.getConnection()));
     }
