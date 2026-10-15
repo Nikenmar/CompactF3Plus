@@ -1,0 +1,61 @@
+import net.nikenmar.compactf3plus.checks.SameBytecode
+
+plugins {
+    id 'java-library'
+    id 'net.fabricmc.fabric-loom'
+}
+
+// The Fabric glue, compiled against Fabric API (and Mod Menu) for Minecraft <version>,
+// must match the shipped bytecode. runClientRelease runs the release jar on this version.
+def mc = project.projectDir.parentFile.name
+
+repositories {
+    maven { url = 'https://maven.terraformersmc.com/releases/' }
+}
+
+sourceSets.main.java.srcDirs = [rootProject.file('fabric/src/main/java')]
+sourceSets.main.resources.srcDirs = []
+
+configurations {
+    releaseRunMods {
+        canBeResolved = true
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${findProperty("verify_${mc}_fabric_api")}"
+    compileOnly "com.terraformersmc:modmenu:${findProperty("verify_${mc}_modmenu")}"
+    compileOnly project(':common')
+
+    releaseRunMods "net.fabricmc.fabric-api:fabric-api:${findProperty("verify_${mc}_fabric_api")}"
+    releaseRunMods "com.terraformersmc:modmenu:${findProperty("verify_${mc}_modmenu")}"
+}
+
+loom {
+    runs {
+        remove server
+    }
+}
+
+def verifyBytecode = tasks.register('verifyBytecode', SameBytecode) {
+    what = "Fabric glue on Fabric API ${findProperty("verify_${mc}_fabric_api")} (Minecraft ${mc})"
+    shipped.from(project(':fabric').sourceSets.main.output.classesDirs)
+    recompiled = tasks.named('compileJava', JavaCompile).flatMap { it.destinationDirectory }
+    dependsOn ':fabric:compileJava'
+}
+
+tasks.named('check') {
+    dependsOn verifyBytecode
+}
+
+tasks.register('runClientRelease', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    // setFrom, not from: the task adds this module's own jar by default.
+    mods.setFrom project(':fabric').tasks.named('jar'), configurations.releaseRunMods
+    runDir = project.file('run')
+    if (project.hasProperty('quickPlay'))
+        programArgs.addAll '--quickPlaySingleplayer', project.property('quickPlay').toString()
+}

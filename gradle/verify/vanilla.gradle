@@ -1,0 +1,39 @@
+import net.nikenmar.compactf3plus.checks.MixinTargets
+import net.nikenmar.compactf3plus.checks.SameBytecode
+
+plugins {
+    id 'java-library'
+    id 'net.fabricmc.fabric-loom'
+}
+
+// Shared code and the compat layer of this version's line, compiled against plain
+// Minecraft <version>, must match the shipped bytecode; the mixin targets must exist here.
+def mc = project.projectDir.parentFile.name
+def line = mc.tokenize('.').take(2).join('.')
+
+sourceSets.main.java.srcDirs = [rootProject.file('common/src/main/java'), rootProject.file("compat/${line}/src/main/java")]
+sourceSets.main.resources.srcDirs = []
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    compileOnly 'net.fabricmc:sponge-mixin:0.17.4+mixin.0.8.7'
+}
+
+def verifyBytecode = tasks.register('verifyBytecode', SameBytecode) {
+    what = "common + compat-${line} on Minecraft ${mc}"
+    shipped.from(project(':common').sourceSets.main.output.classesDirs,
+            project(":compat-${line}").sourceSets.main.output.classesDirs)
+    recompiled = tasks.named('compileJava', JavaCompile).flatMap { it.destinationDirectory }
+    dependsOn ':common:compileJava', ":compat-${line}:compileJava"
+}
+
+def verifyMixins = tasks.register('verifyMixins', MixinTargets) {
+    what = "Minecraft ${mc}"
+    mixinClasses = project(':common').layout.buildDirectory.dir('classes/java/main/net/nikenmar/compactf3plus/mixin')
+    minecraft.from(configurations.compileClasspath)
+    dependsOn ':common:compileJava'
+}
+
+tasks.named('check') {
+    dependsOn verifyBytecode, verifyMixins
+}

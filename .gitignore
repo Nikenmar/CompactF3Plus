@@ -34,4 +34,4 @@ CLAUDE.md
 /jdk-17
 
 # Per-version check projects: build output and test game folders.
-verify/
+/verify/
