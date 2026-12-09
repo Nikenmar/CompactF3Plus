@@ -1,6 +1,6 @@
 package net.nikenmar.compactf3plus.hud;
 
-import net.nikenmar.compactf3plus.LsfgBridge;
+import net.nikenmar.compactf3plus.FlowgenBridge;
 import net.nikenmar.compactf3plus.config.HudOptions;
 
 import java.util.StringJoiner;
@@ -17,7 +17,8 @@ import java.util.function.Consumer;
  */
 public enum HudLine {
     FPS("fps", () -> HudOptions.showFps.get(), PerformanceLines::fps),
-    LSFG("lsfg", () -> HudOptions.showLsfg.get() && LsfgBridge.isInstalled(), PerformanceLines::lsfg),
+    // The id predates Flowgen's rename from LSFGMine.
+    FLOWGEN("lsfg", () -> HudOptions.showFlowgen.get() && FlowgenBridge.isInstalled(), PerformanceLines::flowgen),
     SYSTEM("system", () -> HudOptions.showSystem.get() || HudOptions.showLag.get() || HudOptions.showTps.get(),
             PerformanceLines::system),
     GPU("gpu", () -> HudOptions.showGpu.get(), PerformanceLines::gpu),
@@ -62,7 +63,7 @@ public enum HudLine {
     public String label() {
         return switch (this) {
             case FPS -> "FPS";
-            case LSFG -> "LSFG";
+            case FLOWGEN -> "Flowgen frames";
             case SYSTEM -> joined(HudOptions.showSystem.get() ? "RAM" : null,
                     HudOptions.showLag.get() ? "Lag" : null, HudOptions.showTps.get() ? "TPS" : null);
             case GPU -> "GPU";

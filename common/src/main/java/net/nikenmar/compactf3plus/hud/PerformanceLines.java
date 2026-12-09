@@ -1,12 +1,12 @@
 package net.nikenmar.compactf3plus.hud;
 
 import net.minecraft.client.server.IntegratedServer;
+import net.nikenmar.compactf3plus.FlowgenBridge;
 import net.nikenmar.compactf3plus.FrameStats;
-import net.nikenmar.compactf3plus.LsfgBridge;
 import net.nikenmar.compactf3plus.ServerTpsEstimator;
 import net.nikenmar.compactf3plus.config.HudOptions;
 
-/** FPS, LSFG, RAM / Lag / TPS, GPU and CPU. */
+/** FPS, Flowgen frames, RAM / Lag / TPS, GPU and CPU. */
 final class PerformanceLines {
 
     static void fps(HudFrame f) {
@@ -38,24 +38,25 @@ final class PerformanceLines {
         }
     }
 
-    // What frame generation actually put on screen, measured by LSFGMine itself. The FPS
+    // What frame generation actually put on screen, measured by Flowgen itself. The FPS
     // line counts rendered frames, only half the story once a generator sits in the
-    // pipeline; and with replaceF3 on, LSFGMine's own decorated debug line is never drawn
-    // because the vanilla screen it decorates is suppressed. Without LSFGMine the line
-    // does not exist rather than sitting at zero.
-    static void lsfg(HudFrame f) {
-        if (!HudOptions.showLsfg.get())
+    // pipeline; and with replaceF3 on, Flowgen's own decorated debug line is never drawn
+    // because the vanilla screen it decorates is suppressed. Named after the backend, as
+    // Flowgen's own line is: MCFG for MCFlow, LSFG for Lossless Scaling. Without Flowgen
+    // the line does not exist rather than sitting at zero.
+    static void flowgen(HudFrame f) {
+        if (!HudOptions.showFlowgen.get())
             return;
-        LsfgBridge.Reading lsfg = LsfgBridge.read();
-        if (lsfg == null || lsfg.framesPerSecond() <= 0)
+        FlowgenBridge.Reading flowgen = FlowgenBridge.read();
+        if (flowgen == null || flowgen.framesPerSecond() <= 0)
             return;
         // Green while generated frames arrive; yellow when the takeover is up but only
         // passing the game's own frames through, where a generator that stopped hides.
-        int color = lsfg.generating() ? HudLines.GREEN : HudLines.YELLOW;
+        int color = flowgen.generating() ? HudLines.GREEN : HudLines.YELLOW;
         f.lines.next()
-                .add("LSFG: ")
-                .add(String.valueOf(lsfg.framesPerSecond()), f.color(color))
-                .add(" fps" + (lsfg.generating() ? " (generating)" : " (passing)"));
+                .add(flowgen.label() + ": ")
+                .add(String.valueOf(flowgen.framesPerSecond()), f.color(color))
+                .add(" fps" + (flowgen.generating() ? " (generating)" : " (passing)"));
     }
 
     static void system(HudFrame f) {

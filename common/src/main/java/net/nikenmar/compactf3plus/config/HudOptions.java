@@ -22,8 +22,9 @@ public final class HudOptions {
     public static final BoolOption showFps = bool(Section.SECTIONS, "showFps", true, "Show FPS line");
     public static final BoolOption showOnePercentLow = bool(Section.SECTIONS, "showOnePercentLow", false,
             "Append 1% low FPS to the FPS line");
-    public static final BoolOption showLsfg = bool(Section.SECTIONS, "showLsfg", true,
-            "Show the LSFG frame generation rate");
+    // The key predates Flowgen's rename from LSFGMine; configs already store it.
+    public static final BoolOption showFlowgen = bool(Section.SECTIONS, "showLsfg", true,
+            "Show the frame rate Flowgen puts on screen");
     public static final BoolOption showSystem = bool(Section.SECTIONS, "showSystem", true, "Show RAM line");
     public static final BoolOption showLag = bool(Section.SECTIONS, "showLag", true, "Show Lag (Stutters) line");
     public static final BoolOption showTps = bool(Section.SECTIONS, "showTps", false,
