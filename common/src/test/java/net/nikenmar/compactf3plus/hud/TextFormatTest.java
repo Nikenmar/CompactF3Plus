@@ -10,23 +10,36 @@ class TextFormatTest {
 
     @Test
     void vanillaNamesUseTheTranslation() {
-        assertEquals("Dark Forest", DisplayNames.format("minecraft", "dark_forest", "Dark Forest"));
-        assertEquals("Тёмный лес", DisplayNames.format("minecraft", "dark_forest", "Тёмный лес"));
+        assertEquals("Dark Forest", DisplayNames.format("minecraft", "dark_forest", "Dark Forest", null));
+        assertEquals("Тёмный лес", DisplayNames.format("minecraft", "dark_forest", "Тёмный лес", null));
     }
 
     @Test
-    void moddedNamesKeepTheirNamespace() {
-        assertEquals("Forest (biomesoplenty)", DisplayNames.format("biomesoplenty", "forest", "Forest"));
-        assertEquals("Twilight Forest (twilightforest)",
-                DisplayNames.format("twilightforest", "twilight_forest", null));
+    void moddedNamesShowTheModsName() {
+        assertEquals("Forest (Biomes O' Plenty)",
+                DisplayNames.format("biomesoplenty", "forest", "Forest", "Biomes O' Plenty"));
+        assertEquals("Twilight Forest (The Twilight Forest)",
+                DisplayNames.format("twilightforest", "twilight_forest", null, " The Twilight Forest "));
+    }
+
+    @Test
+    void withoutAModNameTheNamespaceIsTitleCased() {
+        // A datapack: no mod has the namespace as its id.
+        assertEquals("Sandstone Valley (Terralith)",
+                DisplayNames.format("terralith", "sandstone_valley", "Sandstone Valley", null));
+        assertEquals("Forest (Biomes O Plenty)", DisplayNames.format("biomes_o_plenty", "forest", null, "  "));
+        // A mod that declares no name reports its id.
+        assertEquals("Forest (Biomesoplenty)",
+                DisplayNames.format("biomesoplenty", "forest", "Forest", "biomesoplenty"));
     }
 
     @Test
     void untranslatedIdsAreTitleCased() {
-        assertEquals("Overworld", DisplayNames.format("minecraft", "overworld", null));
-        assertEquals("The Nether", DisplayNames.format("minecraft", "the_nether", null));
-        assertEquals("The End", DisplayNames.format("minecraft", "the_end", "  "));
-        assertEquals("Andesite Caves (terralith)", DisplayNames.format("terralith", "cave/andesite_caves", null));
+        assertEquals("Overworld", DisplayNames.format("minecraft", "overworld", null, null));
+        assertEquals("The Nether", DisplayNames.format("minecraft", "the_nether", null, null));
+        assertEquals("The End", DisplayNames.format("minecraft", "the_end", "  ", null));
+        assertEquals("Andesite Caves (Terralith)",
+                DisplayNames.format("terralith", "cave/andesite_caves", null, null));
         assertEquals("A B", DisplayNames.titleCase("a__b_"));
         assertEquals("_", DisplayNames.titleCase("_"));
     }

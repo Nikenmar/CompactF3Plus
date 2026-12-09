@@ -7,6 +7,7 @@ import net.minecraft.network.Connection;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -50,6 +51,13 @@ public final class CompactF3PlusNeoForge {
             @Override
             public Frustum frustum(Minecraft mc) {
                 return mc.levelRenderer.getFrustum();
+            }
+
+            @Override
+            public String modName(String modId) {
+                return ModList.get().getModContainerById(modId)
+                        .map(mod -> mod.getModInfo().getDisplayName())
+                        .orElse(null);
             }
         });
         container.registerConfig(ModConfig.Type.CLIENT, NeoForgeConfig.build());

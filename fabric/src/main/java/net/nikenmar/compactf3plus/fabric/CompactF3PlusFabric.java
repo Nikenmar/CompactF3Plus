@@ -40,6 +40,13 @@ public final class CompactF3PlusFabric implements ClientModInitializer {
                 Frustum captured = renderer.compactf3plus$capturedFrustum();
                 return captured != null ? captured : renderer.compactf3plus$cullingFrustum();
             }
+
+            @Override
+            public String modName(String modId) {
+                return FabricLoader.getInstance().getModContainer(modId)
+                        .map(mod -> mod.getMetadata().getName())
+                        .orElse(null);
+            }
         });
         FabricConfig.load(FabricLoader.getInstance().getConfigDir().resolve(CompactF3Plus.MOD_ID + ".json"));
 
