@@ -6,6 +6,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.Connection;
 import net.minecraft.resources.Identifier;
 
+import java.util.function.Function;
+
 /**
  * The loader-agnostic core every platform entry point forwards to. Platforms own only
  * registration and hook wiring; everything the mod does happens behind these methods.
@@ -17,18 +19,25 @@ public final class CompactF3Plus {
     public static final Identifier KEY_CATEGORY_ID = Identifier.fromNamespaceAndPath(MOD_ID, "main");
 
     private static KeyMapping toggleHud;
+    private static Function<String, String> modNames;
     private static long sessionStartMillis = System.currentTimeMillis();
 
     /**
      * Called once from the platform entry point while the game starts, with the key
      * category the platform registered under {@link #KEY_CATEGORY_ID}.
      */
-    public static void init(KeyMapping.Category keyCategory) {
+    public static void init(KeyMapping.Category keyCategory, Function<String, String> modNameLookup) {
+        modNames = modNameLookup;
         sessionStartMillis = System.currentTimeMillis();
         // F8 by name, not by InputConstants.KEY_F8: the constant would be inlined at compile
         // time, and 26.3 renumbered the keys (SDL) while 26.1 and 26.2 use GLFW's numbers.
         toggleHud = new KeyMapping("key.compactf3plus.toggleHud",
                 InputConstants.getKey("key.keyboard.f8").getValue(), keyCategory);
+    }
+
+    /** Loader display name for a biome or dimension namespace, or null for a datapack. */
+    public static String modName(String namespace) {
+        return modNames.apply(namespace);
     }
 
     /** The toggle key (F8 by default), for the platform to register. */

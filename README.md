@@ -2,7 +2,9 @@
 
 **Compact F3 Plus** is a client-side mod for Minecraft 26.x that replaces the vanilla F3 debug screen with a clean and minimal HUD overlay. It focuses on displaying essential debugging information in a compact format.
 
-One jar per loader runs on every supported version: **26.1, 26.1.1, 26.1.2, 26.2 and 26.3**, on **NeoForge** and **Fabric** (Fabric needs Fabric API; Mod Menu optional).
+One jar per loader supports **26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4 and 26.4.1** on **NeoForge** and **Fabric**. Fabric requires Fabric API. Use Fabric Loader 0.20.0 or newer for 26.4 and 26.4.1. Mod Menu is optional.
+
+Version 1.2.6 shows the source mod’s display name next to modded biomes and dimensions, for example `Forest (Biomes O' Plenty)`. When a namespace has no matching mod, the HUD formats it as a readable name, as in `Sandstone Valley (Terralith)`.
 
 *(This is an actively maintained fork of the original "Compact F3" by username65735.)*
 
@@ -17,16 +19,18 @@ The release jars:
 - NeoForge: `neoforge/build/libs/compactf3plus-<version>-neoforge-26.x.jar`
 - Fabric: `fabric/build/libs/compactf3plus-<version>-fabric-26.x.jar`
 
-Gradle runs on JDK 25 by itself (`gradle/gradle-daemon-jvm.properties`), whatever `JAVA_HOME` points to.
+The wrapper uses Gradle 9.8.0. The daemon and the Java toolchain use JDK 25.
 
 ## One jar, several Minecraft versions
 
-26.x ships with Mojang's names on both loaders, so the code is compiled once, against the newest supported version, and the same class files go into both jars. What differs between versions (a renamed method, a moved class, a key code that changed its value) sits behind the `Compat` interface in `common`, with one implementation per version line in `compat/<line>`, each compiled against its own Minecraft. Only the one matching the running game is loaded.
+Both loaders use Mojang's names on 26.x. The two jars share the same core, compiled against 26.4.1. The `Compat` interface isolates changes in Minecraft itself. Each implementation in `compat/<line>` compiles against its own Minecraft version. The game loads only the matching implementation.
+
+Both loaders changed how they pass frame timing to the HUD in 26.4. Each jar contains two small HUD adapters. The one in `hud/26.3` handles 26.1 through 26.3, and `hud/26.4` handles 26.4 and 26.4.1.
 
 `./gradlew build` proves this for every version listed in `verify_versions` (`gradle.properties`), with one check project per version under `verify/<version>/`:
 
 - **vanilla**: `common` plus the version's compat layer, compiled against that Minecraft, must give byte-identical classes to the shipped ones. Identical bytes mean every call resolves to the same method with the same signature and no inlined constant differs. The mixin targets must exist there too.
-- **neoforge** / **fabric**: the loader glue, compiled against that version's NeoForge or Fabric API, must also give the shipped bytecode.
+- **neoforge** / **fabric**: the loader entry point and the active HUD adapter must also produce the shipped bytecode against that version’s API.
 
 A version that fails a check needs its difference moved into the compat layer before it can be listed.
 
@@ -37,7 +41,8 @@ The build also runs the unit tests in `common/src/test` (GPU name cleaning, fram
 | Module | Contents |
 |---|---|
 | `common` | All mod logic and the shared mixins, compiled against plain Vanilla (newest supported version) |
-| `compat/<line>` | What differs on 26.1.x, 26.2.x or 26.3.x, compiled against that version |
+| `compat/<line>` | Minecraft compatibility code for 26.1.x, 26.2, 26.3 and 26.4.x |
+| `<loader>/hud/<line>` | HUD adapters compiled via `gradle/hud/` |
 | `neoforge` | NeoForge entry point, events, `ModConfigSpec` config; builds the NeoForge jar |
 | `fabric` | Fabric entry point, JSON config, Mod Menu integration; builds the Fabric jar |
 | `buildSrc` | The bytecode and mixin-target checks |

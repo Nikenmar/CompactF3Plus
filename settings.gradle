@@ -21,9 +21,20 @@ rootProject.name = 'compactf3plus'
 // between the supported versions, each compiled against its own. neoforge/fabric: thin
 // platform glue; each builds one release jar holding all of the above.
 include 'common', 'neoforge', 'fabric'
-for (String line : ['26.1', '26.2', '26.3']) {
+for (String line : ['26.1', '26.2', '26.3', '26.4']) {
     include "compat-${line}"
     project(":compat-${line}").projectDir = file("compat/${line}")
+}
+
+// In 26.4 both loaders changed their HUD callbacks. Compile each adapter against
+// the last game with its API, then recompile it for each game in its group below.
+for (String loader : ['fabric', 'neoforge']) {
+    for (String api : ['26.3', '26.4']) {
+        String name = "${loader}-hud-${api}"
+        include name
+        project(":${name}").projectDir = file("${loader}/hud/${api}")
+        project(":${name}").buildFileName = "../../../gradle/hud/${loader}.gradle"
+    }
 }
 
 // One check project per supported Minecraft version and kind (see gradle.properties). Their

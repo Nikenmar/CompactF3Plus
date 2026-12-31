@@ -1,0 +1,12 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+def mc = projectDir.name == '26.3' ? '26.3' : minecraft_version
+neoForge {
+    version = findProperty("verify_${mc}_neoforge")
+}
+dependencies {
+    compileOnly project(':common')
+}

@@ -1,0 +1,12 @@
+plugins {
+    id 'java-library'
+    id 'net.fabricmc.fabric-loom'
+}
+
+def mc = projectDir.name == '26.3' ? '26.3' : minecraft_version
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    compileOnly "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    compileOnly "net.fabricmc.fabric-api:fabric-api:${findProperty("verify_${mc}_fabric_api")}"
+    compileOnly project(':common')
+}

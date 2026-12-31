@@ -8,10 +8,12 @@ plugins {
 // The NeoForge glue, compiled against NeoForge for Minecraft <version>, must match the
 // shipped bytecode. runClientRelease runs the release jar on this version.
 def mc = project.projectDir.parentFile.name
+def hudApi = mc.startsWith('26.4') ? '26.4' : '26.3'
+def otherApi = hudApi == '26.4' ? '26.3' : '26.4'
 
 sourceSets {
     main {
-        java.srcDirs = [rootProject.file('neoforge/src/main/java')]
+        java.srcDirs = [rootProject.file('neoforge/src/main/java'), rootProject.file("neoforge/hud/${hudApi}/src/main/java")]
         resources.srcDirs = []
     }
     // Empty: the release run must see only the jar in run/mods.
@@ -20,6 +22,8 @@ sourceSets {
 
 dependencies {
     compileOnly project(':common')
+    // Only the other adapter is precompiled. The one selected at runtime is checked here.
+    compileOnly project(":neoforge-hud-${otherApi}")
 }
 
 neoForge {
@@ -41,6 +45,8 @@ neoForge.addModdingDependenciesTo sourceSets.releaseRun
 def verifyBytecode = tasks.register('verifyBytecode', SameBytecode) {
     what = "NeoForge glue on NeoForge ${findProperty("verify_${mc}_neoforge")} (Minecraft ${mc})"
     shipped.from(project(':neoforge').sourceSets.main.output.classesDirs)
+    shipped.from(project(":neoforge-hud-${hudApi}").sourceSets.main.output.classesDirs)
+    dependsOn ":neoforge-hud-${hudApi}:compileJava"
     recompiled = tasks.named('compileJava', JavaCompile).flatMap { it.destinationDirectory }
     dependsOn ':neoforge:compileJava'
 }

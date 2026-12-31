@@ -70,12 +70,22 @@ public abstract class MixinTargets extends DefaultTask {
                     AnnotationNode inject = find(method.visibleAnnotations, method.invisibleAnnotations,
                             "Lorg/spongepowered/asm/mixin/injection/Inject;");
                     if (inject != null) {
-                        for (Object selector : (List<?>) value(inject, "method")) {
-                            checked++;
+                        List<?> selectors = (List<?>) value(inject, "method");
+                        // The gizmo hook explicitly allows exactly one of two versioned descriptors.
+                        boolean alternatives = selectors.size() > 1 && Integer.valueOf(1).equals(value(inject, "require"))
+                                && Integer.valueOf(1).equals(value(inject, "allow"));
+                        int matches = 0;
+                        for (Object selector : selectors) {
                             String problem = checkMethod(targetClass, (String) selector);
-                            if (problem != null)
+                            if (problem == null)
+                                matches++;
+                            else if (!alternatives || !selector.toString().contains("("))
                                 problems.add(mixin.name + "." + method.name + ": " + problem);
                         }
+                        if (alternatives && matches != 1)
+                            problems.add(mixin.name + "." + method.name + ": expected one match for " + selectors
+                                    + ", found " + matches);
+                        checked += matches;
                     }
                     AnnotationNode accessor = find(method.visibleAnnotations, method.invisibleAnnotations,
                             "Lorg/spongepowered/asm/mixin/gen/Accessor;");

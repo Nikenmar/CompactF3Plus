@@ -6,21 +6,48 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.tabs.MenuTabBar;
-import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.nikenmar.compactf3plus.compat.Compat;
 
+import java.util.List;
+import java.util.function.Consumer;
+
 /** Minecraft 26.2: the HUD, the camera getter and the entity statistics moved; GLFW input. */
 public final class Compat26_2 implements Compat {
+
+    @Override
+    public boolean isGizmoEntry(Object entry) {
+        return DebugScreenEntries.THREE_DIMENSIONAL_CROSSHAIR.equals(entry);
+    }
+
+    @Override
+    public void drawWidget(AbstractWidget widget, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public <T> CycleButton<T> cycle(CycleButton.Builder<T> builder, List<T> values, Tooltip tooltip,
+                                    int width, int height, Component label, Consumer<T> onChange) {
+        if (values != null)
+            builder.withValues(values);
+        if (tooltip != null)
+            builder.withTooltip(v -> tooltip);
+        return builder.create(0, 0, width, height, label, (button, value) -> onChange.accept(value));
+    }
 
     @Override
     public boolean isHudHidden(Minecraft mc) {
@@ -75,7 +102,7 @@ public final class Compat26_2 implements Compat {
     }
 
     @Override
-    public TabBar createTabBar(TabManager tabManager, int width, Tab... tabs) {
+    public TabBar createTabBar(TabManager tabManager, int width, NamedTab... tabs) {
         MenuTabBar bar = MenuTabBar.builder(tabManager, width).addTabs(tabs).build();
         return new TabBar() {
             @Override

@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 /** Coordinates, chunk, difficulty, entities, time, light, biome and dimension. */
 final class WorldLines {
     // LevelRenderer#getEntityStatistics: "E: <rendered>/<total>, SD: <distance>".
-    private static final Pattern ENTITY_STATS = Pattern.compile("E: (\\d+)/(\\d+)");
+    private static final Pattern ENTITY_STATS = Pattern.compile("(?:E: )?(\\d+)/(\\d+)");
 
     static void coords(HudFrame f) {
         if (!HudOptions.showCoords.get())
@@ -64,10 +64,7 @@ final class WorldLines {
                 + Fmt.round2(difficulty.getSpecialMultiplier()));
     }
 
-    // "rendered/total", like vanilla F3's E: line. The rendered count is private to
-    // LevelRenderer and only published through its debug string, so that is parsed; if
-    // the format ever changes the line falls back to the level's total instead of
-    // printing garbage.
+    // Before 26.4 the counts were only published through vanilla's E: debug string.
     static void entities(HudFrame f) {
         if (!HudOptions.showEntities.get())
             return;

@@ -1,10 +1,10 @@
 package net.nikenmar.compactf3plus.neoforge;
 
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
@@ -12,13 +12,12 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 import net.nikenmar.compactf3plus.CompactF3Plus;
 import net.nikenmar.compactf3plus.config.HudOptions;
 import net.nikenmar.compactf3plus.config.JsonConfigFile;
-import net.nikenmar.compactf3plus.hud.HudRenderer;
+import net.nikenmar.compactf3plus.compat.Compat;
 import net.nikenmar.compactf3plus.screen.CompactF3PlusConfigScreen;
 import org.slf4j.LoggerFactory;
 
@@ -40,7 +39,8 @@ public final class CompactF3PlusNeoForge {
         // Registered through the event below, as NeoForge asks, not through the vanilla
         // registry it deprecates.
         KeyMapping.Category category = new KeyMapping.Category(CompactF3Plus.KEY_CATEGORY_ID);
-        CompactF3Plus.init(category);
+        CompactF3Plus.init(category, id -> ModList.get().getModContainerById(id)
+                .map(mod -> mod.getModInfo().getDisplayName()).orElse(null));
         // Up to 1.1.6 the 26.x builds kept their settings in compactf3plus.json on NeoForge
         // too. On the first start without the TOML they are carried over, once.
         Path configDir = FMLPaths.CONFIGDIR.get();
@@ -66,9 +66,10 @@ public final class CompactF3PlusNeoForge {
 
         IEventBus bus = NeoForge.EVENT_BUS;
         bus.addListener(ClientTickEvent.Post.class, event -> CompactF3Plus.onClientTick());
-        bus.addListener(RenderGuiEvent.Pre.class, event -> CompactF3Plus.onHudPre(Minecraft.getInstance()));
-        bus.addListener(RenderGuiEvent.Post.class,
-                event -> HudRenderer.render(event.getGuiGraphics(), event.getPartialTick()));
+        if (Compat.get().usesGuiExtractorContext())
+            NeoForgeHud26_4.register(bus);
+        else
+            NeoForgeHud26_3.register(bus);
         bus.addListener(ClientPlayerNetworkEvent.LoggingIn.class,
                 event -> CompactF3Plus.onLogin(event.getConnection()));
     }

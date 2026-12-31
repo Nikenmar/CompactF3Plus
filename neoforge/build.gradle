@@ -5,15 +5,18 @@ plugins {
 
 // The compat layers of every supported version go into the jar; only the one matching the
 // running game is ever loaded.
-def compatLines = ['26.1', '26.2', '26.3']
+def compatLines = ['26.1', '26.2', '26.3', '26.4']
 
 dependencies {
     // Shared code, compiled once against plain Minecraft and packed into the jar as is.
     implementation project(':common')
+    compileOnly project(':neoforge-hud-26.3')
+    implementation project(':neoforge-hud-26.4')
     // Development runs on minecraft_version, so they need its compat layer.
     runtimeOnly project(":compat-${minecraft_version.tokenize('.').take(2).join('.')}")
 }
 
+evaluationDependsOn(':neoforge-hud-26.4')
 neoForge {
     version = neoforge_version
 
@@ -34,6 +37,7 @@ neoForge {
         "${mod_id}" {
             sourceSet sourceSets.main
             sourceSet project(':common').sourceSets.main
+            sourceSet project(':neoforge-hud-26.4').sourceSets.main
             sourceSet project(":compat-${minecraft_version.tokenize('.').take(2).join('.')}").sourceSets.main
         }
     }
@@ -51,5 +55,7 @@ neoForge.ideSyncTask generateModMetadata
 tasks.named('jar', Jar) {
     archiveFileName = "${mod_id}-${mod_version}-neoforge-${minecraft_line}.jar"
     from project(':common').sourceSets.main.output
+    from project(':neoforge-hud-26.3').sourceSets.main.output
+    from project(':neoforge-hud-26.4').sourceSets.main.output
     compatLines.each { line -> from project(":compat-${line}").sourceSets.main.output }
 }

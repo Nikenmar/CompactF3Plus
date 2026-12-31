@@ -10,7 +10,6 @@ import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
@@ -25,6 +24,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.nikenmar.compactf3plus.LsfgBridge;
 import net.nikenmar.compactf3plus.compat.Compat;
@@ -52,6 +52,8 @@ import java.util.function.Consumer;
  * or moved with arrows into the order the HUD draws them in.
  */
 public class CompactF3PlusConfigScreen extends Screen {
+    private static final Identifier WORLD_FOOTER =
+            Identifier.withDefaultNamespace("textures/gui/inworld_footer_separator.png");
     private static final int COLUMN_WIDTH = 150;
     private static final int COLUMN_GAP = 10;
     private static final int ROW_WIDTH = COLUMN_WIDTH * 2 + COLUMN_GAP;
@@ -73,7 +75,7 @@ public class CompactF3PlusConfigScreen extends Screen {
     private HeaderAndFooterLayout layout;
     private TabManager tabManager;
     private Compat.TabBar tabBar;
-    private Tab[] tabs;
+    private Compat.NamedTab[] tabs;
     private OrderTab orderTab;
     private final List<Runnable> dependencies = new ArrayList<>();
 
@@ -89,7 +91,7 @@ public class CompactF3PlusConfigScreen extends Screen {
         tabManager = new TabManager(this::addRenderableWidget, this::removeWidget);
 
         orderTab = new OrderTab();
-        tabs = new Tab[] { performanceTab(), worldTab(), detailsTab(), displayTab(), orderTab };
+        tabs = new Compat.NamedTab[] { performanceTab(), worldTab(), detailsTab(), displayTab(), orderTab };
         // A toggle switched on or off elsewhere adds or removes a line here.
         dependencies.add(orderTab::refresh);
         // The tab bar's class and builder changed in 26.2; Compat builds the right one.
@@ -206,10 +208,8 @@ public class CompactF3PlusConfigScreen extends Screen {
     // ---- Widgets ----
 
     private CycleButton<Boolean> toggle(String label, BoolOption value) {
-        Tooltip tooltip = tooltipFor(value);
-        return CycleButton.booleanBuilder(ON, OFF, value.get())
-                .withTooltip(v -> tooltip)
-                .create(0, 0, COLUMN_WIDTH, BUTTON_HEIGHT, Component.literal(label), (btn, v) -> {
+        return Compat.get().cycle(CycleButton.booleanBuilder(ON, OFF, value.get()), null, tooltipFor(value),
+                COLUMN_WIDTH, BUTTON_HEIGHT, Component.literal(label), v -> {
                     value.set(v);
                     HudOptions.save();
                     refreshDependencies();
@@ -253,9 +253,9 @@ public class CompactF3PlusConfigScreen extends Screen {
     }
 
     private CycleButton<Integer> anchorButton() {
-        return CycleButton.<Integer>builder(i -> Component.literal(ANCHOR_NAMES[i]), HudOptions.hudAnchor.get())
-                .withValues(ANCHOR_VALUES)
-                .create(0, 0, ROW_WIDTH, BUTTON_HEIGHT, Component.literal("Anchor"), (btn, v) -> {
+        var builder = CycleButton.<Integer>builder(i -> Component.literal(ANCHOR_NAMES[i]), HudOptions.hudAnchor.get());
+        return Compat.get().cycle(builder, ANCHOR_VALUES, null, ROW_WIDTH, BUTTON_HEIGHT,
+                Component.literal("Anchor"), v -> {
                     HudOptions.hudAnchor.set(v);
                     HudOptions.save();
                 });
@@ -329,7 +329,7 @@ public class CompactF3PlusConfigScreen extends Screen {
 
     // ---- Tab + list ----
 
-    private final class SettingsTab implements Tab {
+    private final class SettingsTab implements Compat.NamedTab {
         private final Component title;
         private final SettingsList list;
         private final FrameLayout layout = new FrameLayout();
@@ -404,7 +404,7 @@ public class CompactF3PlusConfigScreen extends Screen {
         @Override
         protected void extractListSeparators(GuiGraphicsExtractor graphics) {
             Compat.get().blitTexture(graphics,
-                    minecraft.level == null ? Screen.FOOTER_SEPARATOR : Screen.INWORLD_FOOTER_SEPARATOR,
+                    minecraft.level == null ? Screen.FOOTER_SEPARATOR : WORLD_FOOTER,
                     getX(), getBottom(), 0.0F, 0.0F, getWidth(), 2, 32, 2);
         }
     }
@@ -415,8 +415,23 @@ public class CompactF3PlusConfigScreen extends Screen {
         }
     }
 
+    // Vanilla calls the first overload up to 26.3 and the second from 26.4 on.
+    // In 26.4 widgets read mouse position and time directly from the extractor.
+    private abstract static class ConfigRow<E extends ConfigRow<E>> extends ContainerObjectSelectionList.Entry<E> {
+        public final void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering,
+                float partialTick) {
+            draw(graphics, mouseX, mouseY, hovering, partialTick);
+        }
+
+        public final void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
+            draw(graphics, Compat.get().mouseX(graphics), 0, hovering, 0);
+        }
+
+        abstract void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick);
+    }
+
     /** A section heading (heading set, no widgets) or a row of one or two widgets. */
-    private static final class Row extends ContainerObjectSelectionList.Entry<Row> {
+    private static final class Row extends ConfigRow<Row> {
         private static final int HEADING_COLOR = 0xFFE0C060;
         private static final int RULE_COLOR = 0x40FFFFFF;
 
@@ -429,7 +444,7 @@ public class CompactF3PlusConfigScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering,
+        void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering,
                 float partialTick) {
             int x = getX();
             int top = getContentY();
@@ -447,7 +462,7 @@ public class CompactF3PlusConfigScreen extends Screen {
             for (int i = 0; i < widgets.size(); i++) {
                 AbstractWidget widget = widgets.get(i);
                 widget.setPosition(x + i * (COLUMN_WIDTH + COLUMN_GAP), top);
-                widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                Compat.get().drawWidget(widget, graphics, mouseX, mouseY, partialTick);
             }
         }
 
@@ -473,7 +488,7 @@ public class CompactF3PlusConfigScreen extends Screen {
     private static final int DRAGGED_COLOR = 0xFFFFFF55;
     private static final int HINT_COLOR = 0xFFA0A0A0;
 
-    private final class OrderTab implements Tab {
+    private final class OrderTab implements Compat.NamedTab {
         private final OrderList list = new OrderList(Minecraft.getInstance());
         private final Button reset = Button.builder(Component.literal("Reset Order"), btn -> {
             LineOrder.reset();
@@ -534,7 +549,7 @@ public class CompactF3PlusConfigScreen extends Screen {
         }
 
         void dragTo(int index) {
-            dropIndex = Mth.clamp(index, 0, Math.max(lines.size() - 1, 0));
+            dropIndex = Math.clamp(index, 0, Math.max(lines.size() - 1, 0));
         }
 
         void drop() {
@@ -612,7 +627,7 @@ public class CompactF3PlusConfigScreen extends Screen {
         }
     }
 
-    private abstract static class OrderRow extends ContainerObjectSelectionList.Entry<OrderRow> {
+    private abstract static class OrderRow extends ConfigRow<OrderRow> {
     }
 
     private static final class ButtonRow extends OrderRow {
@@ -623,10 +638,10 @@ public class CompactF3PlusConfigScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering,
+        void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering,
                 float partialTick) {
             widget.setPosition(getX(), getContentY());
-            widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            Compat.get().drawWidget(widget, graphics, mouseX, mouseY, partialTick);
         }
 
         @Override
@@ -648,7 +663,7 @@ public class CompactF3PlusConfigScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering,
+        void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering,
                 float partialTick) {
             var font = Minecraft.getInstance().font;
             graphics.text(font, text, getX() + (ROW_WIDTH - font.width(text)) / 2,
@@ -685,7 +700,7 @@ public class CompactF3PlusConfigScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering,
+        void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering,
                 float partialTick) {
             List<HudLine> shown = orderTab.shown();
             if (index >= shown.size())
@@ -706,8 +721,8 @@ public class CompactF3PlusConfigScreen extends Screen {
             down.active = idle && index < shown.size() - 1;
             up.setPosition(x + GRIP_WIDTH + ARROW_GAP, top);
             down.setPosition(x + GRIP_WIDTH + ARROW_GAP + ARROW_WIDTH + ARROW_GAP, top);
-            up.extractRenderState(graphics, mouseX, mouseY, partialTick);
-            down.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            Compat.get().drawWidget(up, graphics, mouseX, mouseY, partialTick);
+            Compat.get().drawWidget(down, graphics, mouseX, mouseY, partialTick);
         }
 
         @Override

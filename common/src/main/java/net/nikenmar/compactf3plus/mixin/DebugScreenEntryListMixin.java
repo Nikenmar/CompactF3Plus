@@ -1,11 +1,11 @@
 package net.nikenmar.compactf3plus.mixin;
 
-import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryList;
-import net.minecraft.resources.Identifier;
 import net.nikenmar.compactf3plus.F3Takeover;
+import net.nikenmar.compactf3plus.compat.Compat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -22,9 +22,13 @@ abstract class DebugScreenEntryListMixin {
     }
 
     // Vanilla asks this before drawing the 3D crosshair (and to skip the 2D one).
-    @Inject(method = "isCurrentlyEnabled(Lnet/minecraft/resources/Identifier;)Z", at = @At("HEAD"), cancellable = true)
-    private void compactf3plus$gizmo(Identifier location, CallbackInfoReturnable<Boolean> cir) {
-        if (F3Takeover.wantGizmo() && DebugScreenEntries.THREE_DIMENSIONAL_CROSSHAIR.equals(location))
+    // 26.4 moved the entry into a registry. Exactly one descriptor exists per game.
+    @Inject(method = {
+            "isCurrentlyEnabled(Lnet/minecraft/resources/Identifier;)Z",
+            "isCurrentlyEnabled(Lnet/minecraft/resources/ResourceKey;)Z"
+    }, at = @At("HEAD"), cancellable = true, require = 1, allow = 1)
+    private void compactf3plus$gizmo(@Coerce Object entry, CallbackInfoReturnable<Boolean> cir) {
+        if (F3Takeover.wantGizmo() && Compat.get().isGizmoEntry(entry))
             cir.setReturnValue(true);
     }
 }
